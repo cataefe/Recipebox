@@ -95,6 +95,63 @@ export const IconLogout = ({ size = 20 }) => (
   </svg>
 )
 
+export const IconDotsVertical = ({ size = 22 }) => (
+  <svg viewBox="0 0 24 24" width={size} height={size} fill="currentColor" aria-hidden="true">
+    <circle cx="12" cy="5" r="2" />
+    <circle cx="12" cy="12" r="2" />
+    <circle cx="12" cy="19" r="2" />
+  </svg>
+)
+export const IconShare = ({ size = 20 }) => (
+  <svg {...base} width={size} height={size} strokeWidth="2.2">
+    <path d="M12 15V3M8 7l4-4 4 4" />
+    <path d="M5 12v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" />
+  </svg>
+)
+
+export const IconHome = ({ size = 24 }) => (
+  <svg {...base} width={size} height={size} strokeWidth="2.1">
+    <path d="M4 10.5L12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5H15v-6h-6v6H5.5A1.5 1.5 0 0 1 4 19z" />
+  </svg>
+)
+export const IconCompass = ({ size = 24 }) => (
+  <svg {...base} width={size} height={size} strokeWidth="2.1">
+    <circle cx="12" cy="12" r="9" />
+    <path d="M15.5 8.5l-2 5-5 2 2-5z" />
+  </svg>
+)
+export const IconCart = ({ size = 24 }) => (
+  <svg {...base} width={size} height={size} strokeWidth="2.1">
+    <path d="M3 4h2l2.2 10.5a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.1L20.5 8H6.2" />
+    <circle cx="9.5" cy="19.5" r="1.3" />
+    <circle cx="17" cy="19.5" r="1.3" />
+  </svg>
+)
+export const IconBook = ({ size = 24 }) => (
+  <svg {...base} width={size} height={size} strokeWidth="2.1">
+    <path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z" />
+    <path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3M9 7h6" />
+  </svg>
+)
+export const IconUsers = ({ size = 20 }) => (
+  <svg {...base} width={size} height={size} strokeWidth="2.1">
+    <circle cx="9" cy="8" r="3.2" />
+    <path d="M3 19c.6-3.2 3-5 6-5s5.4 1.8 6 5M15.5 4.8a3.2 3.2 0 0 1 0 6.4M17.5 14.3c1.8.6 3 2.2 3.5 4.7" />
+  </svg>
+)
+export const IconBookmark = ({ size = 18, filled = false }) => (
+  <svg {...base} width={size} height={size} strokeWidth="2.2" fill={filled ? 'currentColor' : 'none'}>
+    <path d="M6 4h12v16l-6-4-6 4z" />
+  </svg>
+)
+
+export const IconUser = ({ size = 22 }) => (
+  <svg {...base} width={size} height={size} strokeWidth="2.1">
+    <circle cx="12" cy="8" r="4" />
+    <path d="M4.5 20c.8-3.6 3.7-6 7.5-6s6.7 2.4 7.5 6" />
+  </svg>
+)
+
 /** Reloj relleno de los chips "90 min". */
 export const ClockBadge = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">

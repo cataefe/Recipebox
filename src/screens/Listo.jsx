@@ -16,7 +16,7 @@ export default function Listo() {
 
   // Registra que se cocinó (alimenta "Lo último que cocinaste").
   useEffect(() => {
-    if (r && !marked.current) {
+    if (r && r.isMine !== false && !marked.current) {
       marked.current = true
       update({ lastCookedAt: new Date().toISOString() }).catch(() => {})
     }
@@ -51,7 +51,7 @@ export default function Listo() {
         <RoundButton to={`/receta/${id}`} label="Cerrar">
           <IconClose />
         </RoundButton>
-        <span className="flex-1 text-[17px] font-extrabold">{r.title}</span>
+        <span className="flex-1 text-[15px] font-extrabold">{r.title}</span>
       </div>
 
       <div className="flex flex-1 flex-col gap-3 overflow-y-auto px-4 pt-3.5 pb-3">
@@ -61,7 +61,7 @@ export default function Listo() {
           <span className="relative grid size-14 place-items-center rounded-full bg-ink text-amarillo">
             <IconCheck size={28} w={3} />
           </span>
-          <h1 className="relative m-0 mt-1.5 text-[34px] leading-[1.05] font-extrabold tracking-[-0.02em]">
+          <h1 className="relative m-0 mt-1.5 text-[30px] leading-[1.05] font-extrabold tracking-[-0.02em]">
             ¡Listo!
             <br />
             Buen provecho
@@ -77,7 +77,7 @@ export default function Listo() {
               <IconTimer size={20} />
             </span>
             <span className="flex flex-col">
-              <b className="text-[26px] font-extrabold">{r.minutes} min</b>
+              <b className="text-[23px] font-extrabold">{r.minutes} min</b>
               <span className="text-[15px] font-semibold text-[#2F4A36]">Tiempo total</span>
             </span>
           </div>
@@ -86,14 +86,15 @@ export default function Listo() {
               <IconPencil size={20} />
             </span>
             <span className="flex flex-col">
-              <b className="text-[26px] font-extrabold">{plural(changes, 'cambio', 'cambios')}</b>
+              <b className="text-[23px] font-extrabold">{plural(changes, 'cambio', 'cambios')}</b>
               <span className="text-[15px] font-semibold text-[#5C4022]">Tu versión</span>
             </span>
           </div>
         </div>
 
+        {r.isMine !== false && (
         <div className="flex flex-none flex-col gap-3 rounded-[30px] bg-lavanda p-[18px]">
-          <label htmlFor="pa-fn" className="flex items-center gap-2.5 text-xl font-extrabold">
+          <label htmlFor="pa-fn" className="flex items-center gap-2.5 text-lg font-extrabold">
             <span className="grid size-10 place-items-center rounded-full bg-white">
               <IconPencil w={2.4} extra />
             </span>
@@ -109,23 +110,24 @@ export default function Listo() {
               setNote(e.target.value)
               setSaved(false)
             }}
-            className="box-border min-h-[92px] resize-y rounded-[20px] border-0 bg-white px-4 py-3.5 text-[17px] leading-[1.45] font-medium text-ink"
+            className="box-border min-h-[92px] resize-y rounded-[20px] border-0 bg-white px-4 py-3.5 text-[15px] leading-[1.45] font-medium text-ink"
           />
           <button
             type="button"
             onClick={saveNote}
             disabled={saving}
-            className="h-[54px] cursor-pointer rounded-full border-0 bg-ink text-[17px] font-extrabold text-white disabled:opacity-60"
+            className="h-[54px] cursor-pointer rounded-full border-0 bg-ink text-[15px] font-extrabold text-white disabled:opacity-60"
           >
             {saving ? 'Guardando...' : saved ? 'Guardado en tus cambios' : 'Guardar en mis cambios'}
           </button>
         </div>
+        )}
       </div>
 
       <div className="pb-safe flex flex-none flex-col gap-1 px-4 pt-2">
         <Link
           to={`/receta/${id}`}
-          className="flex h-16 items-center justify-center rounded-full bg-amarillo text-xl font-extrabold text-ink no-underline"
+          className="btn-primary"
         >
           Volver a la receta
         </Link>

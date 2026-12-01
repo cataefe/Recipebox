@@ -166,3 +166,26 @@ export const SEED_RECIPES = [
     lastCookedAt: null,
   },
 ]
+
+// Recetas de ejemplo "de otras personas", solo para el modo local (sin Supabase).
+const byTitle = (t) => SEED_RECIPES.find((r) => r.title === t)
+const fromSeed = (t, extra) => {
+  const r = byTitle(t)
+  return {
+    ...r,
+    notes: '',
+    lastCookedAt: null,
+    ingredients: r.ingredients.map((i) => ({ ...i, mod: '' })),
+    steps: r.steps.map((s) => ({ ...s, mod: '' })),
+    ...extra,
+  }
+}
+
+export const COMMUNITY_SEED = [
+  fromSeed('Pastel de choclo', { title: 'Pastel de choclo de la Tía Marta', authorName: 'Marta', saves: 128 }),
+  fromSeed('Charquicán', { title: 'Charquicán con huevo', authorName: 'Joaquín', saves: 96 }),
+  fromSeed('Empanadas de queso', { title: 'Empanadas fritas de queso', authorName: 'Diego', saves: 81 }),
+  fromSeed('Leche asada', { title: 'Leche asada de la abuela', authorName: 'Rosa', saves: 64 }),
+  fromSeed('Ensalada chilena', { title: 'Ensalada chilena con palta', authorName: 'Camila', saves: 42 }),
+  fromSeed('Calzones rotos', { title: 'Calzones rotos con naranja', authorName: 'Valentina', saves: 37 }),
+]

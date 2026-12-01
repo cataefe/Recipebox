@@ -2,7 +2,11 @@ import { Route, Routes } from 'react-router-dom'
 import { useAuth } from './lib/auth'
 import { isSupabaseEnabled } from './lib/supabase'
 import { Screen, Spinner } from './components/ui'
-import MisRecetas from './screens/MisRecetas'
+import Inicio from './screens/Inicio'
+import Explorar from './screens/Explorar'
+import Compras from './screens/Compras'
+import Recetario from './screens/Recetario'
+import Grupo from './screens/Grupo'
 import NuevaReceta from './screens/NuevaReceta'
 import Detalle from './screens/Detalle'
 import Cocina from './screens/Cocina'
@@ -25,9 +29,16 @@ export default function App() {
 
   return (
     <Routes>
-      <Route path="/" element={<MisRecetas />} />
+      {/* Pestañas */}
+      <Route path="/" element={<Inicio />} />
+      <Route path="/explorar" element={<Explorar />} />
+      <Route path="/compras" element={<Compras />} />
+      <Route path="/recetario" element={<Recetario />} />
+      {/* Flujos sin barra de pestañas */}
+      <Route path="/grupos/:id" element={<Grupo />} />
       <Route path="/nueva" element={<NuevaReceta />} />
       <Route path="/receta/:id" element={<Detalle />} />
+      <Route path="/receta/:id/editar" element={<NuevaReceta />} />
       <Route path="/receta/:id/cocinar" element={<Cocina />} />
       <Route path="/receta/:id/listo" element={<Listo />} />
       <Route path="*" element={<NotFound />} />

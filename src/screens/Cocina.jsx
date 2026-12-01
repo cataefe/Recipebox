@@ -6,7 +6,7 @@ import { Diamond, RoundButton, Screen, Spinner } from '../components/ui'
 import { IconArrowRight, IconBack, IconCheck, IconClose, IconPencil, IconTimer } from '../components/Icons'
 import NotFound from './NotFound'
 
-const SIZES = [26, 30, 36]
+const SIZES = [23, 27, 32]
 const fmt = (ms) => {
   const x = Math.ceil(ms / 1000)
   return `${Math.floor(x / 60)}:${String(x % 60).padStart(2, '0')}`
@@ -147,7 +147,7 @@ export default function Cocina() {
             <IconClose />
           </RoundButton>
           <div className="flex flex-1 flex-col gap-1.5">
-            <span className="text-[17px] font-extrabold">
+            <span className="text-[15px] font-extrabold">
               Paso {step} <span className="font-semibold text-muted">de {total}</span>
             </span>
             <div className="flex gap-1" aria-hidden="true">
@@ -160,7 +160,7 @@ export default function Cocina() {
             type="button"
             onClick={() => setSize((s) => (s + 1) % SIZES.length)}
             aria-label="Cambiar tamaño de letra"
-            className="size-12 flex-none cursor-pointer rounded-full border-0 bg-soft text-lg font-extrabold text-ink"
+            className="size-12 flex-none cursor-pointer rounded-full border-0 bg-soft text-base font-extrabold text-ink"
           >
             Aa
           </button>
@@ -195,7 +195,7 @@ export default function Cocina() {
           </div>
 
           {st.mod && (
-            <div className="flex items-center gap-3 rounded-[26px] bg-durazno px-4 py-3.5 text-lg leading-[1.3] font-bold">
+            <div className="flex items-center gap-3 rounded-[26px] bg-durazno px-4 py-3.5 text-base leading-[1.3] font-bold">
               <span className="grid size-10 flex-none place-items-center rounded-full bg-white">
                 <IconPencil w={2.4} />
               </span>
@@ -216,7 +216,7 @@ export default function Cocina() {
                 <span className="text-sm font-semibold">
                   {mine ? (left > 0 ? 'Temporizador en curso' : '¡Tiempo cumplido!') : 'Temporizador'}
                 </span>
-                <span className="text-[28px] leading-[1.1] font-extrabold tabular-nums">
+                <span className="text-[25px] leading-[1.1] font-extrabold tabular-nums">
                   {mine ? fmt(left) : `${st.minutes}:00`}
                 </span>
               </span>
@@ -266,14 +266,14 @@ export default function Cocina() {
               onClick={() => go(step - 1)}
               disabled={step === 1}
               aria-label="Paso anterior"
-              className="grid size-[72px] flex-none cursor-pointer place-items-center rounded-full border-0 bg-ink text-white disabled:cursor-default disabled:opacity-30"
+              className="grid size-12 flex-none cursor-pointer place-items-center rounded-full border-0 bg-ink text-white disabled:cursor-default disabled:opacity-30"
             >
               <IconBack size={26} />
             </button>
             {isLast ? (
               <Link
                 to={`/receta/${id}/listo`}
-                className="flex h-[72px] flex-1 items-center justify-center gap-2.5 rounded-full bg-amarillo text-[21px] font-extrabold text-ink no-underline"
+                className="btn-primary flex-1"
               >
                 Terminar
                 <IconCheck size={22} w={2.6} />
@@ -282,7 +282,7 @@ export default function Cocina() {
               <button
                 type="button"
                 onClick={() => go(step + 1)}
-                className="flex h-[72px] flex-1 cursor-pointer items-center justify-center gap-2.5 rounded-full border-0 bg-amarillo text-[21px] font-extrabold text-ink"
+                className="btn-primary flex-1"
               >
                 Siguiente paso
                 <IconArrowRight />
@@ -301,11 +301,11 @@ export default function Cocina() {
             onClick={(e) => e.stopPropagation()}
             className="pb-safe box-border flex max-h-[76%] w-full flex-col overflow-y-auto rounded-t-[34px] bg-white px-5 pt-6"
           >
-            <h3 className="m-0 mb-2 text-2xl font-extrabold">Ingredientes</h3>
+            <h3 className="m-0 mb-2 text-[21px] font-extrabold">Ingredientes</h3>
             {r.ingredients.map((it, i) => (
               <div
                 key={i}
-                className={`flex items-start gap-2.5 py-3 text-lg leading-[1.35] ${i === 0 ? '' : 'border-t border-solid border-line'}`}
+                className={`flex items-start gap-2.5 py-3 text-base leading-[1.35] ${i === 0 ? '' : 'border-t border-solid border-line'}`}
               >
                 <span className="flex flex-1 flex-col gap-1">
                   <span className={(st.uses ?? []).includes(i) ? 'font-extrabold' : 'font-medium'}>{it.name}</span>
@@ -322,7 +322,7 @@ export default function Cocina() {
               type="button"
               onClick={() => setSheet(false)}
               autoFocus
-              className="mt-2.5 h-[60px] flex-none cursor-pointer rounded-full border-0 bg-ink text-lg font-extrabold text-white"
+              className="mt-2.5 h-[60px] flex-none cursor-pointer rounded-full border-0 bg-ink text-base font-extrabold text-white"
             >
               Volver al paso
             </button>

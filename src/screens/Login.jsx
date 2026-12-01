@@ -1,75 +1,159 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
-import { Diamond, Plate, Screen } from '../components/ui'
+import { IconClose } from '../components/Icons'
 
+/**
+ * Bienvenida con video de fondo + formularios de registro / inicio de sesión
+ * que se abren como hoja inferior sobre el video.
+ */
 export default function Login() {
-  const [mode, setMode] = useState('signin') // signin | signup
+  const [mode, setMode] = useState(null) // null | 'signup' | 'signin'
+  const reduceMotion = useReducedMotion()
+
+  return (
+    <div className="relative mx-auto h-dvh w-full max-w-[430px] overflow-hidden bg-ink text-white">
+      {/* Video de fondo (Pexels). Con "reducir movimiento" se muestra solo la imagen. */}
+      {reduceMotion ? (
+        <img src="/video/bienvenida.jpg" alt="" className="absolute inset-0 size-full object-cover" />
+      ) : (
+        <video
+          className="absolute inset-0 size-full object-cover"
+          src="/video/bienvenida.mp4"
+          poster="/video/bienvenida.jpg"
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="auto"
+          aria-hidden="true"
+        />
+      )}
+      {/* Oscurece el video para que el texto se lea bien */}
+      <div className="absolute inset-0 bg-gradient-to-b from-black/35 via-black/25 to-black/70" aria-hidden="true" />
+
+      <div className="relative flex h-full flex-col px-6">
+        <div className="flex flex-1 flex-col items-center justify-center text-center">
+          <h1 className="m-0 text-[46px] leading-none font-extrabold tracking-[-0.02em] drop-shadow-[0_2px_12px_rgba(0,0,0,0.35)]">
+            RecipeBox
+          </h1>
+          <p className="m-0 mt-3 text-lg font-semibold text-white/95 drop-shadow-[0_2px_8px_rgba(0,0,0,0.4)]">
+            Tus recetas, a tu manera.
+          </p>
+        </div>
+
+        <div className="pb-safe flex flex-col items-stretch gap-3 pb-8">
+          <button
+            type="button"
+            onClick={() => setMode('signup')}
+            className="btn-primary shadow-[0_14px_26px_-12px_rgba(0,0,0,0.6)]"
+          >
+            Registrarse
+          </button>
+          <button
+            type="button"
+            onClick={() => setMode('signin')}
+            className="btn-secondary text-white"
+          >
+            Iniciar sesión
+          </button>
+        </div>
+      </div>
+
+      {mode && <AuthSheet mode={mode} setMode={setMode} onClose={() => setMode(null)} />}
+    </div>
+  )
+}
+
+function AuthSheet({ mode, setMode, onClose }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState(null) // { type, text }
+  const emailRef = useRef(null)
+  const signin = mode === 'signin'
+
+  const closeRef = useRef(onClose)
+  closeRef.current = onClose
+
+  useEffect(() => {
+    emailRef.current?.focus({ preventScroll: true })
+    const onKey = (e) => e.key === 'Escape' && closeRef.current()
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
 
   const submit = async (e) => {
     e.preventDefault()
     setBusy(true)
     setMsg(null)
-    const { data, error } =
-      mode === 'signin'
-        ? await supabase.auth.signInWithPassword({ email, password })
-        : await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin } })
+    const { data, error } = signin
+      ? await supabase.auth.signInWithPassword({ email, password })
+      : await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin } })
     setBusy(false)
     if (error) return setMsg({ type: 'error', text: traducir(error.message) })
-    if (mode === 'signup' && !data.session)
+    if (!signin && !data.session)
       setMsg({ type: 'ok', text: 'Te enviamos un correo para confirmar tu cuenta. Revisa tu bandeja.' })
   }
 
-  const field =
-    'box-border h-14 rounded-[18px] border-0 bg-soft px-[18px] text-[17px] font-medium text-ink outline-none focus:ring-2 focus:ring-ink'
+  const switchMode = () => {
+    setMode(signin ? 'signup' : 'signin')
+    setMsg(null)
+  }
 
   return (
-    <Screen>
-      <div className="flex-1 overflow-y-auto">
-        <div className="relative mx-3 mt-3 box-border h-[300px] overflow-hidden rounded-[34px] bg-crema p-6">
-          <Diamond className="top-12 left-[150px]" size={110} radius={22} alpha={0.4} />
-          <Diamond className="top-8 right-8" size={70} radius={14} alpha={0.4} />
-          <Plate src="/img/pastel-de-choclo.jpg" alt="" size={210} className="-right-16 -bottom-10" />
-          <div className="relative mt-24 flex w-[180px] flex-col gap-2">
-            <h1 className="m-0 text-[40px] leading-none font-extrabold tracking-[-0.02em]">RecipeBox</h1>
-            <p className="m-0 text-[17px] font-semibold text-[#5B5420]">Tus recetas de siempre, con tus cambios.</p>
-          </div>
+    <div className="absolute inset-0 z-10 flex items-end bg-black/40" onClick={onClose}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="auth-title"
+        onClick={(e) => e.stopPropagation()}
+        className="pb-safe box-border max-h-[92%] w-full overflow-y-auto rounded-t-[34px] bg-white px-5 pt-6 text-ink"
+      >
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <h2 id="auth-title" className="m-0 text-[23px] font-extrabold">
+            {signin ? 'Inicia sesión' : 'Crea tu cuenta'}
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Cerrar"
+            className="grid size-12 flex-none cursor-pointer place-items-center rounded-full border-0 bg-soft text-ink"
+          >
+            <IconClose />
+          </button>
         </div>
 
-        <form onSubmit={submit} className="flex flex-col gap-4 px-5 pt-6 pb-10">
-          <h2 className="m-0 text-2xl font-extrabold">{mode === 'signin' ? 'Inicia sesión' : 'Crea tu cuenta'}</h2>
-
-          <div className="flex flex-col gap-2">
-            <label htmlFor="lg-email" className="text-[17px] font-bold">
+        <form onSubmit={submit} className="flex flex-col gap-4 pb-6">
+          <div className="field">
+            <label htmlFor="lg-email" className="field-label">
               Correo
             </label>
             <input
+              ref={emailRef}
               id="lg-email"
               type="email"
               autoComplete="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className={field}
+              className="field-input"
             />
           </div>
-          <div className="flex flex-col gap-2">
-            <label htmlFor="lg-pass" className="text-[17px] font-bold">
+          <div className="field">
+            <label htmlFor="lg-pass" className="field-label">
               Contraseña
             </label>
             <input
               id="lg-pass"
               type="password"
-              autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
+              autoComplete={signin ? 'current-password' : 'new-password'}
               required
               minLength={6}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className={field}
+              className="field-input"
             />
+            {!signin && <span className="text-sm text-muted-2">Mínimo 6 caracteres.</span>}
           </div>
 
           {msg && (
@@ -84,24 +168,35 @@ export default function Login() {
           <button
             type="submit"
             disabled={busy}
-            className="h-[62px] cursor-pointer rounded-full border-0 bg-amarillo text-xl font-extrabold text-ink disabled:opacity-60"
+            className="btn-primary"
           >
-            {busy ? 'Un momento...' : mode === 'signin' ? 'Entrar' : 'Crear cuenta'}
+            {busy ? 'Un momento...' : signin ? 'Entrar' : 'Crear cuenta'}
           </button>
           <button
             type="button"
-            onClick={() => {
-              setMode(mode === 'signin' ? 'signup' : 'signin')
-              setMsg(null)
-            }}
+            onClick={switchMode}
             className="h-12 cursor-pointer border-0 bg-transparent text-base font-bold text-ink"
           >
-            {mode === 'signin' ? '¿No tienes cuenta? Créala aquí' : '¿Ya tienes cuenta? Inicia sesión'}
+            {signin ? '¿No tienes cuenta? Regístrate' : '¿Ya tienes cuenta? Inicia sesión'}
           </button>
         </form>
       </div>
-    </Screen>
+    </div>
   )
+}
+
+function useReducedMotion() {
+  const [reduce, setReduce] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
+  )
+  useEffect(() => {
+    const mq = window.matchMedia?.('(prefers-reduced-motion: reduce)')
+    if (!mq) return
+    const on = () => setReduce(mq.matches)
+    mq.addEventListener('change', on)
+    return () => mq.removeEventListener('change', on)
+  }, [])
+  return reduce
 }
 
 function traducir(m) {

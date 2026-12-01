@@ -17,7 +17,7 @@ Sin variables de entorno la app funciona en **modo local**: sin inicio de sesió
 ## Conectar Supabase
 
 1. Crea un proyecto en [supabase.com](https://supabase.com).
-2. En **SQL Editor**, ejecuta [`supabase/schema.sql`](supabase/schema.sql). Crea la tabla `recipes` con RLS (cada persona ve solo sus recetas) y el bucket `recipe-photos` para las fotos de portada.
+2. En **SQL Editor**, ejecuta [`supabase/schema.sql`](supabase/schema.sql). Crea la tabla `recipes` con RLS (cada persona ve solo sus recetas) y el bucket `recipe-photos` para las fotos de portada. Después ejecuta [`supabase/002_comunidad_y_compras.sql`](supabase/002_comunidad_y_compras.sql) (recetas públicas, guardados y lista de compras).
 3. Copia `.env.example` como `.env.local` y completa `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` (Project Settings › API).
 4. En **Authentication › URL Configuration**, agrega tu URL local y la de Vercel como *Redirect URLs* (para el correo de confirmación).
 
@@ -42,5 +42,7 @@ Con Supabase configurado, la app pide iniciar sesión (correo y contraseña). Un
 ## Créditos de fotos
 
 Wikimedia Commons, licencia CC BY-SA. Pastel de choclo: Paloma Baytelman (2.0) · Charquicán: Pablo Lobos Ovalle · Empanadas: E4024 · Ensalada chilena: Diegostraight.
+
+Video de bienvenida (`public/video/bienvenida.mp4`): video 4252295 de Pexels, recortado a 10 s y reducido a 508×960.
 
 Leche asada y Calzones rotos: fotos sacadas de sitios de recetas (Paulina Cocina y Señor Señor). Verificar los derechos o reemplazarlas antes de publicar la app.

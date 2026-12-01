@@ -38,6 +38,110 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
+/*
+ * Botones. En @layer components para que las utilidades de Tailwind
+ * (flex-1, px-5, text-white...) puedan ajustarlos en cada uso.
+ *   .btn-primary   → amarillo, acción principal
+ *   .btn-secondary → outline, toma el color del texto (ej. text-white sobre video)
+ */
+@layer components {
+  .btn-primary,
+  .btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    box-sizing: border-box;
+    height: 48px;
+    padding: 0 24px;
+    border-radius: 9999px;
+    font-family: inherit;
+    font-size: 16px;
+    line-height: 1;
+    font-weight: 800;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color 0.15s, opacity 0.15s;
+  }
+  .btn-primary {
+    border: 0;
+    background: var(--color-amarillo);
+    color: var(--color-ink);
+  }
+  .btn-primary:hover {
+    background: #EDD02A;
+  }
+  .btn-secondary {
+    border: 2px solid currentColor;
+    background: transparent;
+    color: var(--color-ink);
+  }
+  .btn-secondary:hover {
+    background: color-mix(in srgb, currentColor 10%, transparent);
+  }
+  .btn-primary:focus-visible,
+  .btn-secondary:focus-visible {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+  .btn-primary:disabled,
+  .btn-secondary:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+}
+
+/*
+ * Campos de formulario.
+ *   .field          → contenedor: etiqueta pegada a la caja (6 px)
+ *   .field-label    → etiqueta de 14 px
+ *   .field-input    → caja de 48 px (inputs)
+ *   .field-textarea → junto a .field-input, para textos de varias líneas
+ */
+@layer components {
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .field-label {
+    font-size: 14px;
+    line-height: 1.2;
+    font-weight: 700;
+    color: var(--color-ink);
+  }
+  .field-input {
+    box-sizing: border-box;
+    height: 48px;
+    padding: 0 16px;
+    border: 2px solid transparent;
+    border-radius: 16px;
+    background: var(--color-soft);
+    font-family: inherit;
+    font-size: 16px; /* 16 px evita el zoom automático en iPhone */
+    font-weight: 500;
+    color: var(--color-ink);
+    outline: none;
+  }
+  .field-input::placeholder {
+    color: var(--color-muted);
+  }
+  .field-input:focus {
+    border-color: var(--color-ink);
+  }
+  .field-input[aria-invalid='true'] {
+    border-color: var(--color-error-border);
+    background: var(--color-error-bg);
+  }
+  .field-textarea {
+    height: auto;
+    min-height: 112px;
+    padding: 12px 16px;
+    line-height: 1.5;
+    resize: vertical;
+  }
+}
+
 /* Oculta la barra de scroll en las filas de chips */
 .no-scrollbar {
   scrollbar-width: none;
@@ -48,4 +152,10 @@ body {
 
 .pb-safe {
   padding-bottom: max(16px, env(safe-area-inset-bottom));
+}
+
+@layer components {
+  .btn-secondary:focus-visible {
+    outline-color: currentColor;
+  }
 }

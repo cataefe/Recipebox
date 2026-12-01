@@ -1,6 +1,6 @@
 // Capa de datos: usa Supabase si está configurado; si no, localStorage.
 import { supabase, isSupabaseEnabled, PHOTO_BUCKET } from './supabase'
-import { SEED_RECIPES } from './seed'
+import { SEED_RECIPES, COMMUNITY_SEED } from './seed'
 
 export const CATEGORIES = ['Fondos', 'Entradas', 'Postres', 'Ensaladas']
 export const SOURCES = ['Familia', 'Internet', 'Propia']
@@ -28,6 +28,11 @@ const fromRow = (r) => ({
   steps: r.steps ?? [],
   lastCookedAt: r.last_cooked_at,
   createdAt: r.created_at,
+  userId: r.user_id,
+  isPublic: Boolean(r.is_public),
+  authorName: r.author_name ?? '',
+  saves: r.saves ?? 0,
+  sourceRecipeId: r.source_recipe_id ?? null,
 })
 
 const toRow = (r) => {
@@ -43,6 +48,9 @@ const toRow = (r) => {
     ingredients: r.ingredients,
     steps: r.steps,
     last_cooked_at: r.lastCookedAt,
+    is_public: r.isPublic,
+    author_name: r.authorName,
+    source_recipe_id: r.sourceRecipeId,
   }
   Object.keys(row).forEach((k) => row[k] === undefined && delete row[k])
   return row
@@ -79,12 +87,62 @@ function localSave(list) {
   }
 }
 
+// Recetas de "otras personas" para probar la comunidad en modo local.
+const LS_COMMUNITY = 'recipebox:community'
+function communityLoad() {
+  try {
+    const raw = localStorage.getItem(LS_COMMUNITY)
+    if (raw) return JSON.parse(raw)
+  } catch {
+    /* ignorar */
+  }
+  const seeded = COMMUNITY_SEED.map((r, i) => ({
+    ...r,
+    id: uid(),
+    isPublic: true,
+    community: true,
+    createdAt: new Date(Date.now() - i * 86400000).toISOString(),
+  }))
+  try {
+    localStorage.setItem(LS_COMMUNITY, JSON.stringify(seeded))
+  } catch {
+    /* ignorar */
+  }
+  return seeded
+}
+
 const local = {
   async list() {
-    return localLoad().sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))
+    return localLoad()
+      .map((r) => ({ ...r, isMine: true }))
+      .sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))
   },
   async get(id) {
-    return localLoad().find((r) => r.id === id) ?? null
+    const mine = localLoad().find((r) => r.id === id)
+    if (mine) return { ...mine, isMine: true }
+    const other = communityLoad().find((r) => r.id === id)
+    return other ? { ...other, isMine: false } : null
+  },
+  async listPublic() {
+    const mine = localLoad()
+      .filter((r) => r.isPublic)
+      .map((r) => ({ ...r, isMine: true }))
+    return [...communityLoad().map((r) => ({ ...r, isMine: false })), ...mine].sort(
+      (a, b) => (b.saves ?? 0) - (a.saves ?? 0),
+    )
+  },
+  async savedSourceIds() {
+    return new Set(localLoad().map((r) => r.sourceRecipeId).filter(Boolean))
+  },
+  async saveCopy(recipe) {
+    const copy = await local.create({ ...copyFields(recipe), sourceRecipeId: recipe.id })
+    const com = communityLoad()
+    const c = com.find((r) => r.id === recipe.id)
+    if (c) {
+      c.saves = (c.saves ?? 0) + 1
+      localStorage.setItem(LS_COMMUNITY, JSON.stringify(com))
+    }
+    return copy
   },
   async create(recipe) {
     const list = localLoad()
@@ -115,19 +173,51 @@ const local = {
 
 // ---------- Backend Supabase ----------
 
+const myId = async () => (await supabase.auth.getUser()).data.user?.id
+
 const remote = {
   async list() {
+    const me = await myId()
     const { data, error } = await supabase
       .from('recipes')
       .select('*')
+      .eq('user_id', me)
       .order('created_at', { ascending: false })
     if (error) throw error
-    return data.map(fromRow)
+    return data.map((r) => ({ ...fromRow(r), isMine: true }))
   },
   async get(id) {
+    const me = await myId()
     const { data, error } = await supabase.from('recipes').select('*').eq('id', id).maybeSingle()
     if (error) throw error
-    return data ? fromRow(data) : null
+    return data ? { ...fromRow(data), isMine: data.user_id === me } : null
+  },
+  async listPublic() {
+    const me = await myId()
+    const { data, error } = await supabase
+      .from('recipes')
+      .select('*')
+      .eq('is_public', true)
+      .order('saves', { ascending: false })
+      .order('created_at', { ascending: false })
+      .limit(60)
+    if (error) throw error
+    return data.map((r) => ({ ...fromRow(r), isMine: r.user_id === me }))
+  },
+  async savedSourceIds() {
+    const me = await myId()
+    const { data, error } = await supabase
+      .from('recipes')
+      .select('source_recipe_id')
+      .eq('user_id', me)
+      .not('source_recipe_id', 'is', null)
+    if (error) throw error
+    return new Set(data.map((r) => r.source_recipe_id))
+  },
+  async saveCopy(recipe) {
+    const copy = await remote.create({ ...copyFields(recipe), sourceRecipeId: recipe.id })
+    await supabase.rpc('increment_recipe_saves', { recipe: recipe.id })
+    return copy
   },
   async create(recipe) {
     const { data: auth } = await supabase.auth.getUser()
@@ -173,6 +263,32 @@ const remote = {
 }
 
 export const recipesApi = isSupabaseEnabled ? remote : local
+
+/** Campos que se copian al guardar una receta de otra persona en "Mis recetas". */
+function copyFields(r) {
+  return {
+    title: r.title,
+    category: r.category,
+    minutes: r.minutes,
+    source: 'Internet',
+    sourceDetail: r.authorName ? `Comunidad RecipeBox · ${r.authorName}` : 'Comunidad RecipeBox',
+    notes: '',
+    imageUrl: r.imageUrl,
+    heroImageUrl: r.heroImageUrl,
+    ingredients: r.ingredients.map((i) => ({ ...i, mod: '' })),
+    steps: r.steps.map((s) => ({ ...s, mod: '' })),
+    isPublic: false,
+    authorName: '',
+  }
+}
+
+/** Ingredientes para filtrar "Recetas populares". */
+export const INGREDIENT_CHIPS = ['Choclo', 'Carne', 'Pollo', 'Huevo', 'Queso', 'Papa', 'Zapallo', 'Tomate', 'Leche']
+
+export const hasIngredient = (recipe, word) => {
+  const w = normalize(word)
+  return recipe.ingredients.some((i) => normalize(i.name).includes(w)) || normalize(recipe.title).includes(w)
+}
 
 // ---------- Utilidades ----------
 
