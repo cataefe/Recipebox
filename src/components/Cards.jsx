@@ -177,12 +177,47 @@ export function GroupAvatar({ group: g, size = 48, className = 'border-white bg-
 }
 
 /** Card de grupo para compartir recetas. */
+/** Versión translúcida del color de cada grupo (para la franja sobre la foto). */
+const TRANSLUCENT = {
+  'bg-lavanda': 'bg-lavanda/60',
+  'bg-durazno': 'bg-durazno/60',
+  'bg-menta': 'bg-menta/60',
+  'bg-lima': 'bg-lima/60',
+  'bg-crema': 'bg-crema/60',
+}
+
 export function GroupCard({ group: g, wide = false }) {
+  // Con foto, la card de Recetario es más alta para que la portada se vea sobre el recuadro.
+  const size = wide ? (g.photo ? 'h-[184px] w-full' : 'h-[132px] w-full') : 'h-[150px] w-[220px]'
+  const info = (
+    <>
+      <span className="line-clamp-1 text-[17px] leading-[1.15] font-extrabold">{g.name}</span>
+      <span className="flex items-center justify-between gap-2">
+        <Avatars names={g.members} />
+        <span className="text-[13px] font-bold whitespace-nowrap">{g.recipes === 1 ? '1 receta' : `${g.recipes} recetas`}</span>
+      </span>
+    </>
+  )
+
+  // Con foto: la foto de portada y la información en un recuadro del color del grupo.
+  if (g.photo)
+    return (
+      <Link
+        role={wide ? undefined : 'listitem'}
+        to={`/grupos/${g.id}`}
+        className={`relative box-border flex flex-none snap-start flex-col justify-end overflow-clip rounded-[26px] text-ink no-underline ${size}`}
+      >
+        <img src={g.photo} alt="" className="absolute inset-0 size-full object-cover" />
+        {/* Franja a lo ancho; las esquinas de abajo las redondea la card. */}
+        <span className={`relative flex flex-col gap-1.5 px-4 py-3 backdrop-blur-sm ${TRANSLUCENT[g.color] ?? "bg-white/60"}`}>{info}</span>
+      </Link>
+    )
+
   return (
     <Link
       role={wide ? undefined : 'listitem'}
       to={`/grupos/${g.id}`}
-      className={`box-border flex flex-none snap-start flex-col justify-between rounded-[26px] p-4 text-ink no-underline ${g.color} ${wide ? 'h-[132px] w-full' : 'h-[150px] w-[220px]'}`}
+      className={`box-border flex flex-none snap-start flex-col justify-between rounded-[26px] p-4 text-ink no-underline ${g.color} ${size}`}
     >
       <span className="flex items-center gap-3">
         <GroupAvatar group={g} />
@@ -196,22 +231,26 @@ export function GroupCard({ group: g, wide = false }) {
   )
 }
 
-/** Card para crear un grupo nuevo. */
+/** Botón para crear un grupo nuevo (outline). */
 export function NewGroupCard({ onClick, wide = false }) {
+  if (wide)
+    return (
+      <button type="button" onClick={onClick} className="btn-secondary w-full text-ink">
+        <IconPlus size={20} />
+        Nuevo grupo
+      </button>
+    )
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`box-border flex flex-none cursor-pointer snap-start flex-col items-center justify-center gap-2 rounded-[26px] border-2 border-dashed border-check bg-white text-[15px] font-bold text-ink ${wide ? 'h-[72px] w-full flex-row' : 'h-[150px] w-[150px]'}`}
+      className="box-border flex h-[150px] w-[150px] flex-none cursor-pointer snap-start flex-col items-center justify-center gap-2 rounded-[26px] border-2 border-solid border-ink bg-white text-[15px] font-bold text-ink"
     >
-      <span className="grid size-10 place-items-center rounded-full bg-soft">
-        <IconPlus size={20} />
-      </span>
+      <IconPlus size={22} />
       Nuevo grupo
     </button>
   )
 }
-
 
 /** Mensaje vacío dentro de una sección. */
 export function EmptyNote({ title, text, action }) {
