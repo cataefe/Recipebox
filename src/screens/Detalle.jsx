@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
-import { CATEGORY_BG, plural, recipesApi } from '../lib/recipes'
+import { useEffect, useState } from 'react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { categoryBg, plural, recipesApi } from '../lib/recipes'
 import { shoppingApi } from '../lib/shopping'
-import { useHandsFree, useRecipe } from '../lib/useRecipe'
+import { FROM_APP, FROM_DETAIL, useHandsFree, useRecipe } from '../lib/useRecipe'
 import { Diamond, Plate, RoundButton, Screen, Spinner, Toggle } from '../components/ui'
 import {
   ClockBadge,
@@ -10,23 +10,31 @@ import {
   IconBookmark,
   IconCart,
   IconCheck,
-  IconDotsVertical,
   IconHand,
   IconPencil,
   IconPlay,
   IconShare,
   IconTrash,
 } from '../components/Icons'
+import OptionsMenu from '../components/OptionsMenu'
+import { copyText } from '../lib/share'
+import { useAuth } from '../lib/auth'
+import { getAuthor } from '../lib/profile'
+import { isSupabaseEnabled } from '../lib/supabase'
+import { UserBadge } from '../components/GroupSheets'
 import NotFound from './NotFound'
 
 export default function Detalle() {
   const { id } = useParams()
   const navigate = useNavigate()
+  const location = useLocation()
   const { recipe: r, loading } = useRecipe(id)
   const [checked, setChecked] = useState({})
   const [hands, setHands] = useHandsFree()
   const [deleting, setDeleting] = useState(false)
   const [toast, setToast] = useState('')
+  const { profile: myProfile } = useAuth()
+  const [author, setAuthor] = useState(null)
   const [savedIds, setSavedIds] = useState(new Set())
   const [saving, setSaving] = useState(false)
 
@@ -40,6 +48,17 @@ export default function Detalle() {
     return () => clearTimeout(t)
   }, [toast])
 
+  // Autor de una receta pública de otra persona: su usuario y foto.
+  const authorId = r?.isPublic && r?.isMine === false ? r.userId : null
+  useEffect(() => {
+    if (!authorId || !isSupabaseEnabled) return
+    let alive = true
+    getAuthor(authorId).then((a) => alive && setAuthor(a))
+    return () => {
+      alive = false
+    }
+  }, [authorId])
+
   if (loading)
     return (
       <Screen>
@@ -50,12 +69,13 @@ export default function Detalle() {
 
   const done = r.ingredients.filter((_, i) => checked[i]).length
   const mine = r.isMine !== false
-  const source = mine
-    ? [r.source, r.sourceDetail].filter(Boolean).join(' · ')
-    : `${r.authorName || 'Anónimo'} · Comunidad`
   const alreadySaved = !mine && savedIds.has(r.id)
+  const authorProfile = mine ? myProfile : author
+  const authorUser = authorProfile?.username ? `@${authorProfile.username}` : r.authorName || (mine ? 'Tú' : 'Anónimo')
+  const authorPhoto = authorProfile?.avatar_url ?? null
 
-  const goBack = () => (window.history.length > 1 ? navigate(-1) : navigate('/'))
+  // Solo retrocede si se llegó desde otra pantalla de la app; si no, va a Inicio.
+  const goBack = () => (location.state?.fromApp ? navigate(-1) : navigate('/', { replace: true }))
 
   // Guarda una copia de la receta de otra persona en "Mis recetas".
   const saveCopy = async () => {
@@ -64,7 +84,7 @@ export default function Detalle() {
       const copy = await recipesApi.saveCopy(r)
       setSavedIds((s) => new Set(s).add(r.id))
       setToast('Guardada en Mis recetas')
-      setTimeout(() => navigate(`/receta/${copy.id}`, { replace: true }), 900)
+      setTimeout(() => navigate(`/receta/${copy.id}`, { replace: true, state: location.state }), 900)
     } catch (e) {
       setToast(e.message || 'No se pudo guardar la receta.')
     } finally {
@@ -136,7 +156,7 @@ export default function Detalle() {
       )}
       <div className="flex-1 overflow-y-auto">
         <div
-          className={`relative mx-3 mt-3 box-border h-[330px] overflow-clip rounded-[34px] p-[18px] ${CATEGORY_BG[r.category] ?? 'bg-soft'}`}
+          className={`relative mx-3 mt-3 box-border h-[330px] overflow-clip rounded-[34px] p-[18px] ${categoryBg(r.category)}`}
         >
           <Diamond className="top-[60px] left-[150px]" size={110} radius={22} alpha={0.35} />
           <Diamond className="top-10 right-[30px]" size={70} radius={14} alpha={0.35} />
@@ -152,7 +172,7 @@ export default function Detalle() {
             </RoundButton>
             <RecipeMenu
               canEdit={mine}
-              onEdit={() => navigate(`/receta/${r.id}/editar`)}
+              onEdit={() => navigate(`/receta/${r.id}/editar`, { state: FROM_DETAIL })}
               onDelete={remove}
               onShare={share}
             />
@@ -168,11 +188,24 @@ export default function Detalle() {
                 {r.category}
               </span>
             </div>
-            {source && <span className="text-[15px] font-semibold text-[#3E4A23]">De: {source}</span>}
             <span className="text-[15px] font-semibold text-[#3E4A23]">
               {plural(r.ingredients.length, 'ingrediente', 'ingredientes')} · {plural(r.steps.length, 'paso', 'pasos')}
             </span>
           </div>
+          {r.isPublic && (
+            // Autor (foto + usuario) y veces guardada, abajo a la izquierda de la card.
+            <div className="absolute bottom-[18px] left-[18px] z-10 flex h-9 max-w-[calc(100%-36px)] items-center gap-2 rounded-full bg-white/90 py-1 pr-3 pl-1">
+              <UserBadge username={authorUser} src={authorPhoto} size={28} />
+              <span className="min-w-0 truncate text-[13px] font-bold">{authorUser}</span>
+              <span
+                className="inline-flex flex-none items-center gap-1 text-[13px] font-semibold text-muted-2"
+                aria-label={plural(r.saves ?? 0, 'vez guardada', 'veces guardada')}
+              >
+                <IconBookmark size={13} filled={alreadySaved} />
+                {r.saves ?? 0}
+              </span>
+            </div>
+          )}
         </div>
 
         {r.notes && mine && (
@@ -271,6 +304,7 @@ export default function Detalle() {
         {r.steps.length > 0 ? (
           <Link
             to={`/receta/${r.id}/cocinar`}
+            state={FROM_DETAIL}
             className="btn-primary"
           >
             <IconPlay />
@@ -283,8 +317,8 @@ export default function Detalle() {
           <span className="grid size-9 place-items-center rounded-full bg-menta">
             <IconHand />
           </span>
-          <span className="flex-1">Control por gestos (Manos libres)</span>
-          <Toggle on={hands} onChange={setHands} label="Control por gestos (Manos libres)" />
+          <span className="flex-1">Manos libres con la cámara</span>
+          <Toggle on={hands} onChange={setHands} label="Manos libres con la cámara" />
         </div>
       </div>
       {deleting && <div className="absolute inset-0 bg-white/60" aria-hidden="true" />}
@@ -294,99 +328,12 @@ export default function Detalle() {
 
 /** Botón de 3 puntos con el menú de acciones de la receta. */
 function RecipeMenu({ canEdit = true, onEdit, onDelete, onShare }) {
-  const [pos, setPos] = useState(null) // null = cerrado
-  const btn = useRef(null)
-  const first = useRef(null)
-  const open = pos !== null
-
-  const close = (refocus = true) => {
-    setPos(null)
-    if (refocus) btn.current?.focus({ preventScroll: true })
-  }
-
-  const toggle = () => {
-    if (open) return close()
-    // El menú se posiciona fijo para que la tarjeta (overflow-hidden) no lo corte.
-    const b = btn.current.getBoundingClientRect()
-    setPos({ top: b.bottom + 8, right: window.innerWidth - b.right })
-  }
-
-  useEffect(() => {
-    if (!open) return
-    first.current?.focus({ preventScroll: true })
-    const onKey = (e) => e.key === 'Escape' && close()
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [open])
-
-  const pick = (fn) => () => {
-    close(false)
-    fn()
-  }
-
-  const item =
-    'flex h-12 w-full cursor-pointer items-center gap-3 rounded-2xl border-0 bg-transparent px-3 text-left text-[15px] font-bold hover:bg-soft focus-visible:bg-soft focus-visible:outline-none'
-
-  return (
-    <>
-      <button
-        ref={btn}
-        type="button"
-        onClick={toggle}
-        aria-label="Más opciones"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        className="grid size-12 flex-none cursor-pointer place-items-center rounded-full border-0 bg-white text-ink"
-      >
-        <IconDotsVertical />
-      </button>
-      {open && (
-        <>
-          <div className="fixed inset-0 z-40" onClick={() => close()} aria-hidden="true" />
-          <div
-            role="menu"
-            aria-label="Opciones de la receta"
-            style={{ top: pos.top, right: pos.right }}
-            className="fixed z-50 flex w-[200px] flex-col rounded-[22px] bg-white p-1.5 text-ink shadow-[0_16px_40px_-12px_rgba(0,0,0,0.35)]"
-          >
-            <button ref={first} type="button" role="menuitem" onClick={pick(onShare)} className={item}>
-              <IconShare />
-              Compartir
-            </button>
-            {canEdit && (
-              <>
-                <button type="button" role="menuitem" onClick={pick(onEdit)} className={item}>
-                  <IconPencil size={19} w={2.2} extra />
-                  Editar
-                </button>
-                <button type="button" role="menuitem" onClick={pick(onDelete)} className={`${item} text-error`}>
-                  <IconTrash />
-                  Eliminar
-                </button>
-              </>
-            )}
-          </div>
-        </>
-      )}
-    </>
-  )
+  const items = [{ label: 'Compartir', Icon: IconShare, onClick: onShare }]
+  if (canEdit)
+    items.push(
+      { label: 'Editar', Icon: () => <IconPencil size={19} w={2.2} extra />, onClick: onEdit },
+      { label: 'Eliminar', Icon: IconTrash, onClick: onDelete, danger: true },
+    )
+  return <OptionsMenu label="Opciones de la receta" items={items} />
 }
 
-/** Copia texto de forma síncrona (funciona aunque la API de portapapeles no esté disponible). */
-function copyText(text) {
-  const ta = document.createElement('textarea')
-  ta.value = text
-  ta.setAttribute('readonly', '')
-  ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0'
-  document.body.appendChild(ta)
-  ta.select()
-  let ok = false
-  try {
-    ok = document.execCommand('copy')
-  } catch {
-    ok = false
-  }
-  ta.remove()
-  if (!ok) navigator.clipboard?.writeText(text).catch(() => {})
-  return ok || Boolean(navigator.clipboard)
-}

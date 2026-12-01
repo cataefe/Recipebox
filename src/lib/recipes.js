@@ -3,7 +3,6 @@ import { supabase, isSupabaseEnabled, PHOTO_BUCKET } from './supabase'
 import { SEED_RECIPES, COMMUNITY_SEED } from './seed'
 
 export const CATEGORIES = ['Fondos', 'Entradas', 'Postres', 'Ensaladas']
-export const SOURCES = ['Familia', 'Internet', 'Propia']
 
 export const CATEGORY_BG = {
   Fondos: 'bg-lima',
@@ -11,6 +10,48 @@ export const CATEGORY_BG = {
   Postres: 'bg-lavanda',
   Ensaladas: 'bg-menta',
 }
+
+// ---------- Categorías propias ----------
+// Las que crea la persona se guardan en este dispositivo. Las que ya usan sus recetas
+// también se muestran, así aparecen aunque se hayan creado en otro dispositivo.
+const CAT_LS = 'recipebox:categories'
+const sameCat = (a, b) => normalize(a) === normalize(b)
+
+function storedCategories() {
+  try {
+    return JSON.parse(localStorage.getItem(CAT_LS) || '[]')
+  } catch {
+    return []
+  }
+}
+
+/** Categorías base + propias + las que aparecen en las recetas dadas, sin repetir. */
+export function allCategories(recipes = [], { includeStored = true } = {}) {
+  const out = [...CATEGORIES]
+  const extra = [...(includeStored ? storedCategories() : []), ...recipes.map((r) => r.category)]
+  for (const c of extra) if (c && !out.some((o) => sameCat(o, c))) out.push(c)
+  return out
+}
+
+/** Solo las categorías que tienen al menos una receta (para los chips de filtro). */
+export const usedCategories = (recipes = []) =>
+  allCategories(recipes, { includeStored: false }).filter((c) => recipes.some((r) => r.category === c))
+
+/** Guarda una categoría nueva y devuelve el nombre final (o el existente si ya estaba). */
+export function addCategory(name) {
+  const clean = name.trim().replace(/\s+/g, ' ')
+  const existing = allCategories().find((c) => sameCat(c, clean))
+  if (existing) return existing
+  try {
+    localStorage.setItem(CAT_LS, JSON.stringify([...storedCategories(), clean]))
+  } catch {
+    /* ignorar */
+  }
+  return clean
+}
+
+/** Color de fondo de una categoría (las propias usan crema). */
+export const categoryBg = (c) => CATEGORY_BG[c] ?? 'bg-crema'
 
 // ---------- Mapeo fila de BD <-> objeto de la app ----------
 
@@ -134,6 +175,9 @@ const local = {
   async savedSourceIds() {
     return new Set(localLoad().map((r) => r.sourceRecipeId).filter(Boolean))
   },
+  async myCopyId(sourceId) {
+    return localLoad().find((r) => r.sourceRecipeId === sourceId)?.id ?? null
+  },
   async saveCopy(recipe) {
     const copy = await local.create({ ...copyFields(recipe), sourceRecipeId: recipe.id })
     const com = communityLoad()
@@ -172,6 +216,9 @@ const local = {
 }
 
 // ---------- Backend Supabase ----------
+
+/** Convierte una fila de la BD en receta, marcando si es de quien mira. */
+export const recipeFromRow = (r, me) => ({ ...fromRow(r), isMine: r.user_id === me })
 
 const myId = async () => (await supabase.auth.getUser()).data.user?.id
 
@@ -213,6 +260,18 @@ const remote = {
       .not('source_recipe_id', 'is', null)
     if (error) throw error
     return new Set(data.map((r) => r.source_recipe_id))
+  },
+  /** Id de mi copia guardada de una receta de la comunidad, o null. */
+  async myCopyId(sourceId) {
+    const me = await myId()
+    const { data, error } = await supabase
+      .from('recipes')
+      .select('id')
+      .eq('user_id', me)
+      .eq('source_recipe_id', sourceId)
+      .limit(1)
+    if (error) throw error
+    return data[0]?.id ?? null
   },
   async saveCopy(recipe) {
     const copy = await remote.create({ ...copyFields(recipe), sourceRecipeId: recipe.id })
@@ -341,7 +400,7 @@ export const lines = (t) =>
     .map((l) => l.trim())
     .filter(Boolean)
 
-function resizeToDataUrl(file, max) {
+export function resizeToDataUrl(file, max) {
   return new Promise((resolve, reject) => {
     const img = new Image()
     const url = URL.createObjectURL(file)

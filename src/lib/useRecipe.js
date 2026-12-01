@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { recipesApi } from './recipes'
 
 export function useRecipe(id) {
@@ -50,4 +51,28 @@ export function useHandsFree() {
     }
   }
   return [on, set]
+}
+
+/** Marca que se llegó a una pantalla desde el detalle de la receta. */
+export const FROM_DETAIL = { fromDetail: true }
+
+/**
+ * Marca que se abrió el detalle desde otra pantalla de la app, así "Volver" puede retroceder.
+ * Sin esta marca (link directo, recarga o historial antiguo), "Volver" lleva a Inicio.
+ */
+export const FROM_APP = { fromApp: true }
+
+/**
+ * Vuelve al detalle de la receta sin dejar pantallas repetidas en el historial:
+ * si se llegó desde el detalle, retrocede; si no (ej. "Cocinar de nuevo" en Inicio),
+ * reemplaza la pantalla actual por el detalle.
+ */
+export function useBackToRecipe(id) {
+  const navigate = useNavigate()
+  const { state, key } = useLocation()
+  return useCallback(() => {
+    if (state?.fromDetail) navigate(-1)
+    // Ej. "Cocinar de nuevo" en Inicio: el detalle reemplaza esta pantalla y "Volver" regresa a Inicio.
+    else navigate(`/receta/${id}`, { replace: true, state: key !== 'default' ? FROM_APP : null })
+  }, [navigate, state, key, id])
 }

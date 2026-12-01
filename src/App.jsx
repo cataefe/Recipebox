@@ -12,10 +12,12 @@ import Detalle from './screens/Detalle'
 import Cocina from './screens/Cocina'
 import Listo from './screens/Listo'
 import Login from './screens/Login'
+import ElegirUsername from './screens/ElegirUsername'
+import Perfil from './screens/Perfil'
 import NotFound from './screens/NotFound'
 
 export default function App() {
-  const { session, loading } = useAuth()
+  const { session, profile, profileError, loading } = useAuth()
 
   if (loading)
     return (
@@ -27,6 +29,15 @@ export default function App() {
   // Con Supabase configurado, la app requiere sesión.
   if (isSupabaseEnabled && !session) return <Login />
 
+  // Cada cuenta necesita un username (para los grupos). Si la tabla aún no existe, se sigue sin él.
+  if (isSupabaseEnabled && profile === undefined && !profileError)
+    return (
+      <Screen>
+        <Spinner />
+      </Screen>
+    )
+  if (isSupabaseEnabled && profile === null) return <ElegirUsername />
+
   return (
     <Routes>
       {/* Pestañas */}
@@ -36,6 +47,7 @@ export default function App() {
       <Route path="/recetario" element={<Recetario />} />
       {/* Flujos sin barra de pestañas */}
       <Route path="/grupos/:id" element={<Grupo />} />
+      {isSupabaseEnabled && <Route path="/perfil" element={<Perfil />} />}
       <Route path="/nueva" element={<NuevaReceta />} />
       <Route path="/receta/:id" element={<Detalle />} />
       <Route path="/receta/:id/editar" element={<NuevaReceta />} />

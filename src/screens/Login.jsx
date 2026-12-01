@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { cleanUsername, usernameAvailable, usernameError } from '../lib/profile'
 import { IconClose } from '../components/Icons'
 
 /**
@@ -67,6 +68,7 @@ export default function Login() {
 function AuthSheet({ mode, setMode, onClose }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [username, setUsername] = useState('')
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState(null) // { type, text }
   const emailRef = useRef(null)
@@ -84,11 +86,27 @@ function AuthSheet({ mode, setMode, onClose }) {
 
   const submit = async (e) => {
     e.preventDefault()
-    setBusy(true)
     setMsg(null)
+    const u = cleanUsername(username)
+    if (!signin) {
+      const invalid = usernameError(u)
+      if (invalid) return setMsg({ type: 'error', text: `Username: ${invalid}` })
+    }
+    setBusy(true)
+    if (!signin) {
+      const free = await usernameAvailable(u).catch(() => true)
+      if (!free) {
+        setBusy(false)
+        return setMsg({ type: 'error', text: 'Ese username ya está en uso. Prueba con otro.' })
+      }
+    }
     const { data, error } = signin
       ? await supabase.auth.signInWithPassword({ email, password })
-      : await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin } })
+      : await supabase.auth.signUp({
+          email,
+          password,
+          options: { emailRedirectTo: window.location.origin, data: { username: u } },
+        })
     setBusy(false)
     if (error) return setMsg({ type: 'error', text: traducir(error.message) })
     if (!signin && !data.session)
@@ -139,6 +157,30 @@ function AuthSheet({ mode, setMode, onClose }) {
               className="field-input"
             />
           </div>
+          {!signin && (
+            <div className="field">
+              <label htmlFor="lg-user" className="field-label">
+                Username
+              </label>
+              <div className="relative">
+                <span className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-base font-semibold text-muted">@</span>
+                <input
+                  id="lg-user"
+                  autoComplete="username"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  required
+                  maxLength={21}
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  placeholder="ej: ana.cocina"
+                  className="field-input w-full pl-9"
+                />
+              </div>
+              <span className="text-sm text-muted-2">Con él te pueden sumar a grupos para compartir recetas.</span>
+            </div>
+          )}
           <div className="field">
             <label htmlFor="lg-pass" className="field-label">
               Contraseña

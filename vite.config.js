@@ -3,8 +3,37 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
+/**
+ * En local (npm run dev / preview) sirve /api/importar con la misma función que usa Vercel.
+ */
+function localApi() {
+  const handle = async (req, res) => {
+    const { default: handler } = await import('./api/importar.js')
+    const query = Object.fromEntries(new URL(req.url, 'http://localhost').searchParams)
+    res.status = (code) => {
+      res.statusCode = code
+      return res
+    }
+    res.json = (body) => {
+      res.setHeader('Content-Type', 'application/json; charset=utf-8')
+      res.end(JSON.stringify(body))
+    }
+    await handler({ query }, res)
+  }
+  return {
+    name: 'recipebox-local-api',
+    configureServer(server) {
+      server.middlewares.use('/api/importar', handle)
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use('/api/importar', handle)
+    },
+  }
+}
+
 export default defineConfig({
   plugins: [
+    localApi(),
     react(),
     tailwindcss(),
     VitePWA({

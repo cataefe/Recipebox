@@ -17,7 +17,7 @@ Sin variables de entorno la app funciona en **modo local**: sin inicio de sesió
 ## Conectar Supabase
 
 1. Crea un proyecto en [supabase.com](https://supabase.com).
-2. En **SQL Editor**, ejecuta [`supabase/schema.sql`](supabase/schema.sql). Crea la tabla `recipes` con RLS (cada persona ve solo sus recetas) y el bucket `recipe-photos` para las fotos de portada. Después ejecuta [`supabase/002_comunidad_y_compras.sql`](supabase/002_comunidad_y_compras.sql) (recetas públicas, guardados y lista de compras).
+2. En **SQL Editor**, ejecuta [`supabase/schema.sql`](supabase/schema.sql). Crea la tabla `recipes` con RLS (cada persona ve solo sus recetas) y el bucket `recipe-photos` para las fotos de portada. Después ejecuta [`supabase/002_comunidad_y_compras.sql`](supabase/002_comunidad_y_compras.sql) (recetas públicas, guardados y lista de compras), [`supabase/003_categorias_propias.sql`](supabase/003_categorias_propias.sql) (categorías creadas por cada persona), [`supabase/004_grupos.sql`](supabase/004_grupos.sql) (usernames y grupos para compartir recetas) y [`supabase/005_perfil.sql`](supabase/005_perfil.sql) (foto de perfil y eliminar cuenta).
 3. Copia `.env.example` como `.env.local` y completa `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` (Project Settings › API).
 4. En **Authentication › URL Configuration**, agrega tu URL local y la de Vercel como *Redirect URLs* (para el correo de confirmación).
 
@@ -36,7 +36,7 @@ Con Supabase configurado, la app pide iniciar sesión (correo y contraseña). Un
 | Mis Recetas | `/` | Búsqueda por título o ingrediente, filtro por categoría, "Lo último que cocinaste" |
 | Nueva Receta | `/nueva` | Validación del título, borrador automático, foto de portada, detecta cantidades y minutos |
 | Detalle | `/receta/:id` | Checklist de ingredientes, "Mi versión", eliminar, interruptor Manos libres |
-| Modo Cocina | `/receta/:id/cocinar` | Paso a paso, temporizador con aviso, tamaño de letra, pantalla siempre encendida (Wake Lock), deslizar para avanzar |
+| Modo Cocina | `/receta/:id/cocinar` | Paso a paso, temporizador con aviso, tamaño de letra, pantalla siempre encendida (Wake Lock), manos libres con la cámara (MediaPipe Hand Landmarker: pasar la mano ← avanza, → vuelve; el video no sale del dispositivo) |
 | ¡Listo! | `/receta/:id/listo` | Registra que la cocinaste y guarda "Mis cambios" |
 
 ## Créditos de fotos

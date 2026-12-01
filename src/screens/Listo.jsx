@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { plural } from '../lib/recipes'
-import { useRecipe } from '../lib/useRecipe'
+import { useBackToRecipe, useRecipe } from '../lib/useRecipe'
 import { Diamond, Plate, RoundButton, Screen, Spinner } from '../components/ui'
 import { IconArrowRight, IconCheck, IconClose, IconPencil, IconTimer } from '../components/Icons'
 import NotFound from './NotFound'
 
 export default function Listo() {
   const { id } = useParams()
+  const back = useBackToRecipe(id)
   const { recipe: r, loading, update } = useRecipe(id)
   const [note, setNote] = useState(null)
   const [saved, setSaved] = useState(false)
@@ -48,7 +49,7 @@ export default function Listo() {
   return (
     <Screen>
       <div className="flex flex-none items-center gap-3 px-4 pt-[18px]">
-        <RoundButton to={`/receta/${id}`} label="Cerrar">
+        <RoundButton onClick={back} label="Cerrar">
           <IconClose />
         </RoundButton>
         <span className="flex-1 text-[15px] font-extrabold">{r.title}</span>
@@ -125,14 +126,11 @@ export default function Listo() {
       </div>
 
       <div className="pb-safe flex flex-none flex-col gap-1 px-4 pt-2">
-        <Link
-          to={`/receta/${id}`}
-          className="btn-primary"
-        >
+        <button type="button" onClick={back} className="btn-primary">
           Volver a la receta
-        </Link>
-        <Link to="/" className="flex h-12 items-center justify-center gap-1.5 text-base font-bold text-ink no-underline">
-          Ir a Mis Recetas
+        </button>
+        <Link to="/" replace className="flex h-12 items-center justify-center gap-1.5 text-base font-bold text-ink no-underline">
+          Ir al inicio
           <IconArrowRight size={16} w={2.4} />
         </Link>
       </div>

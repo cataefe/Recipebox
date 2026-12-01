@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { IconLogout, IconUser } from './Icons'
 
 /** Botón de usuario: abre un menú con la cuenta y "Cerrar sesión". */
 export default function AccountMenu() {
-  const { session, signOut } = useAuth()
+  const { session, profile, signOut } = useAuth()
+  const navigate = useNavigate()
+  const photo = profile?.avatar_url
   const [pos, setPos] = useState(null) // null = cerrado
   const btn = useRef(null)
   const first = useRef(null)
@@ -39,9 +42,9 @@ export default function AccountMenu() {
         aria-label="Mi cuenta"
         aria-haspopup="menu"
         aria-expanded={open}
-        className="grid size-12 flex-none cursor-pointer place-items-center rounded-full border-0 bg-soft text-ink"
+        className="grid size-12 flex-none cursor-pointer place-items-center overflow-clip rounded-full border-0 bg-soft p-0 text-ink"
       >
-        <IconUser />
+        {photo ? <img src={photo} alt="" className="size-full object-cover" /> : <IconUser />}
       </button>
       {open && (
         <>
@@ -54,17 +57,29 @@ export default function AccountMenu() {
           >
             {email && (
               <div className="flex items-center gap-3 px-3 pt-2 pb-3">
-                <span className="grid size-10 flex-none place-items-center rounded-full bg-crema">
-                  <IconUser size={20} />
+                <span className="grid size-10 flex-none place-items-center overflow-clip rounded-full bg-crema">
+                  {photo ? <img src={photo} alt="" className="size-full object-cover" /> : <IconUser size={20} />}
                 </span>
                 <span className="flex min-w-0 flex-col">
-                  <span className="text-sm font-bold">Mi cuenta</span>
+                  <span className="truncate text-sm font-bold">{profile?.username ? `@${profile.username}` : 'Mi cuenta'}</span>
                   <span className="truncate text-[13px] text-muted-2">{email}</span>
                 </span>
               </div>
             )}
             <button
               ref={first}
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                close(false)
+                navigate('/perfil')
+              }}
+              className="flex h-12 w-full cursor-pointer items-center gap-3 rounded-2xl border-0 bg-transparent px-3 text-left text-base font-bold text-ink hover:bg-soft focus-visible:bg-soft focus-visible:outline-none"
+            >
+              <IconUser size={20} />
+              Mi perfil
+            </button>
+            <button
               type="button"
               role="menuitem"
               onClick={() => {

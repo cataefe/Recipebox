@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
-import { CATEGORY_BG } from '../lib/recipes'
-import { useHandsFree, useRecipe } from '../lib/useRecipe'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { categoryBg } from '../lib/recipes'
+import { useBackToRecipe, useHandsFree, useRecipe } from '../lib/useRecipe'
+import { useHandGestures } from '../lib/useHandGestures'
 import { Diamond, RoundButton, Screen, Spinner } from '../components/ui'
 import { IconArrowRight, IconBack, IconCheck, IconClose, IconPencil, IconTimer } from '../components/Icons'
 import NotFound from './NotFound'
@@ -63,6 +64,8 @@ function beep() {
 export default function Cocina() {
   const { id } = useParams()
   const navigate = useNavigate()
+  const { state } = useLocation()
+  const exit = useBackToRecipe(id)
   const { recipe: r, loading } = useRecipe(id)
   const [hands] = useHandsFree()
   const screenOn = useWakeLock()
@@ -76,7 +79,8 @@ export default function Cocina() {
 
   const total = r?.steps.length ?? 0
   const go = (n) => setStep(Math.min(total, Math.max(1, n)))
-  const finish = () => navigate(`/receta/${id}/listo`)
+  // ¡Listo! reemplaza al modo cocina, así "volver" desde ahí lleva al detalle y no de vuelta a cocinar.
+  const finish = () => navigate(`/receta/${id}/listo`, { replace: true, state })
 
   useEffect(() => {
     if (!timer) return
@@ -90,6 +94,25 @@ export default function Cocina() {
       beep()
     }
   }, [now, timer])
+
+  // Manos libres: pasar la mano frente a la cámara cambia de paso.
+  const cam = useHandGestures({
+    enabled: hands && !loading && total > 0,
+    onNext: () => {
+      if (sheet) return
+      step < total ? go(step + 1) : finish()
+    },
+    onPrev: () => {
+      if (!sheet) go(step - 1)
+    },
+  })
+  const [flash, setFlash] = useState(null)
+  useEffect(() => {
+    if (!cam.lastGesture) return
+    setFlash(cam.lastGesture.dir)
+    const t = setTimeout(() => setFlash(null), 900)
+    return () => clearTimeout(t)
+  }, [cam.lastGesture])
 
   // Teclado en escritorio: flechas para avanzar o retroceder.
   useEffect(() => {
@@ -143,7 +166,7 @@ export default function Cocina() {
     <Screen>
       <div onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} className="flex min-h-0 flex-1 flex-col">
         <div className="flex flex-none items-center gap-3 px-4 pt-[18px]">
-          <RoundButton to={`/receta/${id}`} label="Salir del modo cocina">
+          <RoundButton onClick={exit} label="Salir del modo cocina">
             <IconClose />
           </RoundButton>
           <div className="flex flex-1 flex-col gap-1.5">
@@ -168,9 +191,28 @@ export default function Cocina() {
 
         <div className="flex flex-none items-center gap-3.5 px-5 pt-3 text-sm font-semibold text-muted-2">
           {hands && (
-            <span className="inline-flex items-center gap-1.5">
-              <span className="size-2 rounded-full bg-ok" />
-              Manos libres activo
+            <span className="inline-flex min-w-0 items-center gap-2" role="status">
+              <span className="relative size-11 flex-none overflow-hidden rounded-full bg-soft">
+                {/* Vista previa de la cámara (en espejo). No se graba ni se envía. */}
+                <video
+                  ref={cam.videoRef}
+                  muted
+                  playsInline
+                  aria-hidden="true"
+                  className="size-full -scale-x-100 object-cover"
+                />
+                <span
+                  className={`pointer-events-none absolute inset-0 rounded-full border-[3px] border-solid ${cam.handVisible ? 'border-ok' : 'border-transparent'}`}
+                />
+              </span>
+              <span className="leading-tight">
+                {cam.status === 'loading' && 'Activando la cámara...'}
+                {cam.status === 'ready' &&
+                  (cam.handVisible ? 'Mano detectada' : 'Pasa la mano ← para avanzar, → para volver')}
+                {cam.status === 'denied' && 'Sin permiso de cámara. Desliza el dedo para cambiar de paso.'}
+                {(cam.status === 'error' || cam.status === 'unsupported') &&
+                  'No se pudo usar la cámara. Desliza el dedo para cambiar de paso.'}
+              </span>
             </span>
           )}
           {screenOn && <span>Pantalla encendida</span>}
@@ -181,7 +223,7 @@ export default function Cocina() {
 
         <div className="flex flex-1 flex-col gap-3 overflow-y-auto px-4 pt-4 pb-3">
           <div
-            className={`relative box-border flex min-h-[230px] items-center overflow-hidden rounded-[34px] px-[22px] py-[26px] ${CATEGORY_BG[r.category] ?? 'bg-lima'}`}
+            className={`relative box-border flex min-h-[230px] items-center overflow-hidden rounded-[34px] px-[22px] py-[26px] ${categoryBg(r.category)}`}
           >
             <Diamond className="-top-5 -right-5" size={120} radius={24} alpha={0.35} />
             <Diamond className="right-[60px] -bottom-10" size={90} radius={18} alpha={0.35} />
@@ -192,6 +234,14 @@ export default function Cocina() {
             >
               {st.text}
             </p>
+            {flash && (
+              <span
+                aria-hidden="true"
+                className="absolute top-3 right-3 rounded-full bg-ink px-3 py-1.5 text-sm font-extrabold text-white"
+              >
+                {flash === 'next' ? 'Siguiente →' : '← Anterior'}
+              </span>
+            )}
           </div>
 
           {st.mod && (
@@ -273,6 +323,8 @@ export default function Cocina() {
             {isLast ? (
               <Link
                 to={`/receta/${id}/listo`}
+                replace
+                state={state}
                 className="btn-primary flex-1"
               >
                 Terminar

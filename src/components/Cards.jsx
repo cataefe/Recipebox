@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { CATEGORY_BG } from '../lib/recipes'
+import { categoryBg } from '../lib/recipes'
 import { initials } from '../lib/groups'
+import { FROM_APP } from '../lib/useRecipe'
 import { Diamond, Plate } from './ui'
-import { ClockBadge, IconArrowUpRight, IconBookmark, IconClose, IconPlus, IconUsers } from './Icons'
+import { ClockBadge, IconArrowUpRight, IconBookmark, IconPlus } from './Icons'
 
 /** Fila de chips que se pueden seleccionar (uno a la vez). */
 export function Chips({ items, value, onChange, label }) {
@@ -57,13 +57,17 @@ export function Carousel({ label, children }) {
   )
 }
 
-/** Card chica para carruseles. Muestra autor y guardados si es de la comunidad. */
-export function MiniRecipeCard({ recipe: r, showAuthor = false, saved = false }) {
-  return (
+/**
+ * Card chica para carruseles. Muestra autor y guardados si es de la comunidad.
+ * Con onActions, en lugar del autor aparece un botón "+" que abre las acciones rápidas de la receta.
+ */
+export function MiniRecipeCard({ recipe: r, showAuthor = false, saved = false, onActions }) {
+  const card = (
     <Link
-      role="listitem"
+      role={onActions ? undefined : 'listitem'}
       to={`/receta/${r.id}`}
-      className={`relative box-border block h-[220px] w-[200px] flex-none snap-start overflow-clip rounded-[26px] p-4 text-ink no-underline ${CATEGORY_BG[r.category] ?? 'bg-soft'}`}
+      state={FROM_APP}
+      className={`relative box-border block h-[220px] w-[200px] max-w-full flex-none snap-start overflow-clip rounded-[26px] p-4 text-ink no-underline ${categoryBg(r.category)}`}
     >
       <Diamond className="top-5 right-6" size={60} radius={12} />
       <Plate src={r.imageUrl} alt="" size={130} className="-right-6 -bottom-8" />
@@ -74,7 +78,7 @@ export function MiniRecipeCard({ recipe: r, showAuthor = false, saved = false })
           {r.minutes} min
         </span>
       </span>
-      {showAuthor && (
+      {showAuthor && !onActions && (
         <span className="absolute bottom-3 left-3 z-10 flex flex-col gap-0.5 rounded-2xl bg-white/90 px-2.5 py-1.5">
           <span className="max-w-[90px] truncate text-[13px] font-bold">{r.isMine ? 'Tú' : r.authorName || 'Anónimo'}</span>
           <span className="inline-flex items-center gap-1 text-[13px] font-semibold text-muted-2">
@@ -85,6 +89,21 @@ export function MiniRecipeCard({ recipe: r, showAuthor = false, saved = false })
       )}
     </Link>
   )
+  if (!onActions) return card
+  return (
+    <div role="listitem" className="relative flex-none snap-start">
+      {card}
+      <button
+        type="button"
+        onClick={() => onActions(r)}
+        aria-label={`Más acciones para ${r.title}`}
+        aria-haspopup="dialog"
+        className="absolute bottom-3 left-3 z-10 grid size-11 cursor-pointer place-items-center rounded-full border-0 bg-white text-ink shadow-[0_6px_14px_-8px_rgba(0,0,0,0.45)]"
+      >
+        <IconPlus size={20} />
+      </button>
+    </div>
+  )
 }
 
 /** Card grande para listas (Recetario). */
@@ -92,7 +111,8 @@ export function RecipeCard({ recipe: r }) {
   return (
     <Link
       to={`/receta/${r.id}`}
-      className={`relative box-border block h-[206px] overflow-clip rounded-[30px] p-[18px] text-ink no-underline ${CATEGORY_BG[r.category] ?? 'bg-soft'}`}
+      state={FROM_APP}
+      className={`relative box-border block h-[206px] overflow-clip rounded-[30px] p-[18px] text-ink no-underline ${categoryBg(r.category)}`}
     >
       <Diamond className="top-[26px] right-[70px]" />
       <Diamond className="right-[-10px] bottom-[70px]" size={70} radius={14} />
@@ -140,24 +160,37 @@ export function Avatars({ names, max = 4 }) {
   )
 }
 
+/** Imagen redonda del grupo (foto o, si no tiene, sus iniciales). */
+export function GroupAvatar({ group: g, size = 48, className = 'border-white bg-white' }) {
+  return (
+    <span
+      className={`grid flex-none place-items-center overflow-clip rounded-full border-2 border-solid font-extrabold text-ink ${className}`}
+      style={{ width: size, height: size, fontSize: Math.round(size * 0.34) }}
+    >
+      {g.photo ? (
+        <img src={g.photo} alt="" className="size-full object-cover" />
+      ) : (
+        <span aria-hidden="true">{initials(g.name)}</span>
+      )}
+    </span>
+  )
+}
+
 /** Card de grupo para compartir recetas. */
 export function GroupCard({ group: g, wide = false }) {
   return (
     <Link
       role={wide ? undefined : 'listitem'}
       to={`/grupos/${g.id}`}
-      className={`relative box-border flex flex-none snap-start flex-col justify-between overflow-clip rounded-[26px] p-4 text-ink no-underline ${g.color} ${wide ? 'h-[132px] w-full' : 'h-[150px] w-[220px]'}`}
+      className={`box-border flex flex-none snap-start flex-col justify-between rounded-[26px] p-4 text-ink no-underline ${g.color} ${wide ? 'h-[132px] w-full' : 'h-[150px] w-[220px]'}`}
     >
-      <Diamond className="-top-4 -right-4" size={80} radius={16} />
-      <span className="relative flex items-start justify-between gap-2">
+      <span className="flex items-center gap-3">
+        <GroupAvatar group={g} />
         <span className="line-clamp-2 text-[17px] leading-[1.15] font-extrabold">{g.name}</span>
-        <span className="grid size-9 flex-none place-items-center rounded-full bg-white">
-          <IconUsers size={18} />
-        </span>
       </span>
-      <span className="relative flex items-end justify-between gap-2">
+      <span className="flex items-end justify-between gap-2">
         <Avatars names={g.members} />
-        <span className="text-[13px] font-bold">{g.recipes === 1 ? '1 receta' : `${g.recipes} recetas`}</span>
+        <span className="text-[13px] font-bold whitespace-nowrap">{g.recipes === 1 ? '1 receta' : `${g.recipes} recetas`}</span>
       </span>
     </Link>
   )
@@ -179,68 +212,6 @@ export function NewGroupCard({ onClick, wide = false }) {
   )
 }
 
-/** Hoja inferior para escribir un nombre (crear o renombrar grupo). */
-export function NameSheet({ title, label, initial = '', submitLabel, onSubmit, onClose }) {
-  const [name, setName] = useState(initial)
-  const ref = useRef(null)
-  const closeRef = useRef(onClose)
-  closeRef.current = onClose
-
-  useEffect(() => {
-    ref.current?.focus({ preventScroll: true })
-    const onKey = (e) => e.key === 'Escape' && closeRef.current()
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [])
-
-  return (
-    <div className="absolute inset-0 z-30 flex items-end bg-black/40" onClick={onClose}>
-      <form
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="name-sheet-title"
-        onClick={(e) => e.stopPropagation()}
-        onSubmit={(e) => {
-          e.preventDefault()
-          if (name.trim()) onSubmit(name.trim())
-        }}
-        className="box-border flex w-full flex-col gap-4 rounded-t-[34px] bg-white px-5 pt-6 text-ink"
-        style={{ paddingBottom: 'max(24px, env(safe-area-inset-bottom))' }}
-      >
-        <div className="flex items-center justify-between gap-3">
-          <h2 id="name-sheet-title" className="m-0 text-[23px] font-extrabold">
-            {title}
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Cerrar"
-            className="grid size-12 flex-none cursor-pointer place-items-center rounded-full border-0 bg-soft text-ink"
-          >
-            <IconClose />
-          </button>
-        </div>
-        <div className="field">
-          <label htmlFor="name-sheet-input" className="field-label">
-            {label}
-          </label>
-          <input
-            ref={ref}
-            id="name-sheet-input"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            maxLength={40}
-            placeholder="Ej: Familia"
-            className="field-input"
-          />
-        </div>
-        <button type="submit" disabled={!name.trim()} className="btn-primary">
-          {submitLabel}
-        </button>
-      </form>
-    </div>
-  )
-}
 
 /** Mensaje vacío dentro de una sección. */
 export function EmptyNote({ title, text, action }) {

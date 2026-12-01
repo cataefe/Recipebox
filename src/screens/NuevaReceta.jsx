@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
+import { FROM_APP, useBackToRecipe } from '../lib/useRecipe'
+import { useAuth } from '../lib/auth'
+import { groupsApi } from '../lib/groups'
+import { Sheet } from '../components/GroupSheets'
 import {
-  CATEGORIES,
-  CATEGORY_BG,
-  SOURCES,
+  categoryBg,
   guessStepUses,
   lines,
   parseIngredient,
@@ -12,8 +14,9 @@ import {
   recipesApi,
 } from '../lib/recipes'
 import { RoundButton, Screen, Spinner, Toggle } from '../components/ui'
+import CategorySheet from '../components/CategorySheet'
 import NotFound from './NotFound'
-import { IconAlert, IconBack, IconCheck, IconPencil, IconPhoto, IconPlus } from '../components/Icons'
+import { IconAlert, IconBack, IconCheck, IconChevronDown, IconPencil, IconPhoto, IconPlus } from '../components/Icons'
 
 const DRAFT_KEY = 'recipebox:draft'
 const EMPTY = {
@@ -44,7 +47,15 @@ export default function NuevaReceta() {
   const navigate = useNavigate()
   const { id } = useParams()
   const editing = Boolean(id)
-  const [f, setF] = useState(() => (editing ? EMPTY : loadDraft()))
+  const location = useLocation()
+  const backToRecipe = useBackToRecipe(id)
+  // Nueva receta: vuelve a donde estaba (o a Inicio si se abrió directo).
+  const goBack = editing ? backToRecipe : () => (location.key !== 'default' ? navigate(-1) : navigate('/', { replace: true }))
+  // Receta importada (desde link o foto) que llega desde la hoja "Nueva".
+  const imported = !editing ? location.state?.prefill ?? null : null
+  const [f, setF] = useState(() => (editing ? EMPTY : imported ? { ...EMPTY, ...imported } : loadDraft()))
+  const [importedImage, setImportedImage] = useState(() => (imported ? location.state.imageUrl || '' : ''))
+  const [importNote, setImportNote] = useState(() => (imported ? location.state.note || '' : ''))
   const [original, setOriginal] = useState(null)
   const [loading, setLoading] = useState(editing)
   const [tried, setTried] = useState(false)
@@ -53,6 +64,13 @@ export default function NuevaReceta() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [draftSaved, setDraftSaved] = useState(false)
+  const [catSheet, setCatSheet] = useState(false)
+  const [visSheet, setVisSheet] = useState(false)
+  // Receta creada desde un grupo: al guardarla se agrega a ese grupo.
+  const forGroup = !editing && location.state?.groupId ? { id: location.state.groupId, name: location.state.groupName } : null
+  const { profile } = useAuth()
+  // Al publicar, el autor es tu usuario.
+  const myAuthor = profile?.username ? `@${profile.username}` : ''
 
   // Al editar, carga la receta en el formulario.
   useEffect(() => {
@@ -78,6 +96,19 @@ export default function NuevaReceta() {
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false))
   }, [editing, id])
+
+  // Si se importa otra receta estando ya en esta pantalla, se reemplaza el formulario.
+  const [lastKey, setLastKey] = useState(location.key)
+  if (location.key !== lastKey) {
+    setLastKey(location.key)
+    if (!editing && location.state?.prefill) {
+      setF({ ...EMPTY, ...location.state.prefill })
+      setImportedImage(location.state.imageUrl || '')
+      setImportNote(location.state.note || '')
+      setPhoto(null)
+      setTried(false)
+    }
+  }
 
   // Borrador guardado automáticamente (solo al crear)
   useEffect(() => {
@@ -106,9 +137,18 @@ export default function NuevaReceta() {
   const nIng = lines(f.ing).length
   const nSt = lines(f.st).length
 
-  const save = async () => {
+  // Al crear, primero se elige si la receta es pública o privada.
+  const askVisibility = () => {
     setTried(true)
     if (!ok || saving) return
+    if (editing) save(f.isPublic)
+    else setVisSheet(true)
+  }
+
+  const save = async (isPublic) => {
+    setTried(true)
+    if (!ok || saving) return
+    setVisSheet(false)
     setSaving(true)
     setError('')
     try {
@@ -133,8 +173,8 @@ export default function NuevaReceta() {
         source: f.source,
         sourceDetail: f.sourceDetail.trim(),
         notes: f.notes.trim(),
-        isPublic: f.isPublic,
-        authorName: f.isPublic ? f.authorName.trim() : '',
+        isPublic,
+        authorName: isPublic ? myAuthor || f.authorName.trim() : '',
         ingredients,
         steps,
       }
@@ -144,19 +184,26 @@ export default function NuevaReceta() {
       }
       if (editing) {
         await recipesApi.update(id, data)
-        navigate(`/receta/${id}`, { replace: true })
+        backToRecipe()
         return
       }
-      const created = await recipesApi.create({ imageUrl: '', heroImageUrl: '', ...data })
+      const created = await recipesApi.create({ imageUrl: importedImage, heroImageUrl: '', ...data })
       localStorage.removeItem(DRAFT_KEY)
-      navigate(`/receta/${created.id}`, { replace: true })
+      if (forGroup) {
+        await groupsApi.shareRecipe(forGroup.id, created.id)
+        // Vuelve al grupo, que ya muestra la receta nueva.
+        if (location.key !== 'default') navigate(-1)
+        else navigate(`/grupos/${forGroup.id}`, { replace: true })
+        return
+      }
+      navigate(`/receta/${created.id}`, { replace: true, state: location.key !== 'default' ? FROM_APP : null })
     } catch (e) {
       setError(e.message || 'No se pudo guardar la receta.')
       setSaving(false)
     }
   }
 
-  const coverUrl = preview || original?.imageUrl || ''
+  const coverUrl = preview || importedImage || original?.imageUrl || ''
 
   if (loading)
     return (
@@ -169,7 +216,7 @@ export default function NuevaReceta() {
   return (
     <Screen>
       <div className="flex flex-none items-center gap-3 px-5 pt-[18px] pb-2.5">
-        <RoundButton to={editing ? `/receta/${id}` : '/'} label="Volver">
+        <RoundButton onClick={goBack} label="Volver">
           <IconBack />
         </RoundButton>
         <h1 className="m-0 flex-1 text-[23px] font-extrabold tracking-[-0.01em]">
@@ -177,7 +224,7 @@ export default function NuevaReceta() {
         </h1>
         <button
           type="button"
-          onClick={save}
+          onClick={askVisibility}
           disabled={saving}
           className="btn-primary px-5"
         >
@@ -185,7 +232,19 @@ export default function NuevaReceta() {
         </button>
       </div>
 
-      {draftSaved && !editing && (
+      {forGroup && (
+        <p className="mx-5 mt-0 mb-2 flex-none rounded-2xl bg-crema px-3.5 py-2.5 text-sm font-semibold text-[#5B5420]">
+          Al guardarla, se agregará al grupo “{forGroup.name}”.
+        </p>
+      )}
+
+      {importNote && !editing && (
+        <p role="status" className="mx-5 mt-0 mb-2 flex-none rounded-2xl bg-lavanda px-3.5 py-2.5 text-sm font-semibold">
+          {importNote}
+        </p>
+      )}
+
+      {draftSaved && !editing && !importNote && (
         <div className="mx-5 flex flex-none items-center gap-2 rounded-2xl bg-menta px-3.5 py-2.5 text-sm font-semibold">
           <span className="grid size-6 place-items-center rounded-full bg-white">
             <IconCheck />
@@ -226,26 +285,22 @@ export default function NuevaReceta() {
           </div>
 
           <div className="field">
-            <span className="field-label">Categoría</span>
-            <div className="grid grid-cols-2 gap-2.5">
-              {CATEGORIES.map((k) => {
-                const on = f.category === k
-                return (
-                  <button
-                    key={k}
-                    type="button"
-                    aria-pressed={on}
-                    onClick={() => setF((p) => ({ ...p, category: k }))}
-                    className={`flex h-16 cursor-pointer items-center justify-between rounded-[22px] border-2 border-solid pr-3.5 pl-[18px] text-[15px] font-bold text-ink ${CATEGORY_BG[k]} ${on ? 'border-ink' : 'border-transparent'}`}
-                  >
-                    <span>{k}</span>
-                    <span className={`grid size-[26px] place-items-center rounded-full ${on ? 'bg-ink text-white' : 'bg-white'}`}>
-                      {on && <IconCheck />}
-                    </span>
-                  </button>
-                )
-              })}
-            </div>
+            <span id="cat-label" className="field-label">
+              Categoría
+            </span>
+            <button
+              type="button"
+              onClick={() => setCatSheet(true)}
+              aria-haspopup="dialog"
+              aria-labelledby="cat-label cat-value"
+              className="field-input flex cursor-pointer items-center gap-3 text-left text-ink"
+            >
+              <span aria-hidden="true" className={`size-6 flex-none rounded-lg ${categoryBg(f.category)}`} />
+              <span id="cat-value" className="min-w-0 flex-1 truncate">
+                {f.category}
+              </span>
+              <IconChevronDown />
+            </button>
           </div>
 
           <div className="field">
@@ -327,33 +382,6 @@ export default function NuevaReceta() {
             />
           </div>
 
-          <div className="field">
-            <span className="field-label">¿De dónde viene?</span>
-            <div className="flex flex-wrap gap-2">
-              {SOURCES.map((k) => {
-                const on = f.source === k
-                return (
-                  <button
-                    key={k}
-                    type="button"
-                    aria-pressed={on}
-                    onClick={() => setF((p) => ({ ...p, source: on ? '' : k }))}
-                    className={`h-12 cursor-pointer rounded-full border-0 px-5 text-base font-semibold ${on ? 'bg-ink text-white' : 'bg-soft text-ink'}`}
-                  >
-                    {k}
-                  </button>
-                )
-              })}
-            </div>
-            <input
-              aria-label="Detalle del origen"
-              value={f.sourceDetail}
-              onChange={set('sourceDetail')}
-              placeholder="Ej: WhatsApp de mamá o link de Instagram"
-              className="field-input"
-            />
-          </div>
-
           <label className="relative flex cursor-pointer items-center gap-3.5 overflow-hidden rounded-[26px] bg-crema p-[18px]">
             {coverUrl ? (
               <img src={coverUrl} alt="" className="size-14 flex-none rounded-full object-cover" />
@@ -379,34 +407,88 @@ export default function NuevaReceta() {
               className="absolute size-px opacity-0"
             />
           </label>
-          <div className="field rounded-[26px] bg-menta p-[18px]">
-            <div className="flex items-center gap-3">
-              <span className="flex flex-1 flex-col gap-0.5">
-                <span id="pub-label" className="field-label">
-                  Publicar en la comunidad
+          {editing && (
+            <div className="field rounded-[26px] bg-menta p-[18px]">
+              <div className="flex items-center gap-3">
+                <span className="flex flex-1 flex-col gap-0.5">
+                  <span id="pub-label" className="field-label">
+                    Publicar en la comunidad
+                  </span>
+                  <span className="text-sm text-muted-2">
+                    Otras personas podrán verla en Explorar{myAuthor ? ` con tu usuario ${myAuthor}` : ''}. Tus notas personales no se publican.
+                  </span>
                 </span>
-                <span className="text-sm text-muted-2">Otras personas podrán verla en Explorar y guardarla. Tus notas personales no se publican.</span>
-              </span>
-              <Toggle on={f.isPublic} onChange={(v) => setF((p) => ({ ...p, isPublic: v }))} label="Publicar en la comunidad" />
-            </div>
-            {f.isPublic && (
-              <div className="field pt-2">
-                <label htmlFor="pa-author" className="field-label">
-                  Nombre que se mostrará
-                </label>
-                <input
-                  id="pa-author"
-                  value={f.authorName}
-                  onChange={set('authorName')}
-                  maxLength={30}
-                  placeholder="Ej: Ana (si lo dejas vacío: Anónimo)"
-                  className="field-input bg-white"
-                />
+                <Toggle on={f.isPublic} onChange={(v) => setF((p) => ({ ...p, isPublic: v }))} label="Publicar en la comunidad" />
               </div>
-            )}
-          </div>
+            </div>
+          )}
         </form>
       </div>
+
+      {visSheet && (
+        <VisibilitySheet
+          initial={f.isPublic}
+          author={myAuthor}
+          onConfirm={(isPublic) => {
+            setF((p) => ({ ...p, isPublic }))
+            save(isPublic)
+          }}
+          onClose={() => setVisSheet(false)}
+        />
+      )}
+
+      {catSheet && (
+        <CategorySheet
+          value={f.category}
+          onSelect={(c) => {
+            setF((p) => ({ ...p, category: c }))
+            setCatSheet(false)
+          }}
+          onClose={() => setCatSheet(false)}
+        />
+      )}
     </Screen>
+  )
+}
+
+/** Al guardar una receta nueva: elegir si es solo tuya o pública en la comunidad. */
+function VisibilitySheet({ initial, author, onConfirm, onClose }) {
+  const [pub, setPub] = useState(initial)
+  const opt = (value, title, text) => {
+    const on = pub === value
+    return (
+      <button
+        type="button"
+        role="radio"
+        aria-checked={on}
+        onClick={() => setPub(value)}
+        className={`flex w-full cursor-pointer items-center gap-3 rounded-[22px] border-2 border-solid px-4 py-3.5 text-left text-ink ${on ? 'border-ink bg-soft' : 'border-line bg-white'}`}
+      >
+        <span className="flex flex-1 flex-col gap-0.5">
+          <b className="text-base">{title}</b>
+          <span className="text-sm text-muted-2">{text}</span>
+        </span>
+        <span
+          className={`grid size-[26px] flex-none place-items-center rounded-full border-2 border-solid ${on ? 'border-ink bg-ink text-white' : 'border-check bg-white'}`}
+        >
+          {on && <IconCheck />}
+        </span>
+      </button>
+    )
+  }
+  return (
+    <Sheet title="¿Quién puede verla?" onClose={onClose}>
+      <div role="radiogroup" aria-label="Visibilidad de la receta" className="flex flex-col gap-2.5">
+        {opt(false, 'Solo yo', 'Se guarda en Mis recetas. Puedes publicarla después desde Editar.')}
+        {opt(
+          true,
+          'Pública en la comunidad',
+          `Aparece en Explorar${author ? ` como ${author}` : ''} y otras personas pueden guardarla. Tus notas personales no se publican.`,
+        )}
+      </div>
+      <button type="button" onClick={() => onConfirm(pub)} className="btn-primary">
+        Guardar receta
+      </button>
+    </Sheet>
   )
 }

@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { CATEGORIES, normalize, plural, recipesApi } from '../lib/recipes'
+import { usedCategories, normalize, plural, recipesApi } from '../lib/recipes'
 import { groupsApi } from '../lib/groups'
 import { TabScreen } from '../components/TabBar'
 import { Spinner } from '../components/ui'
-import { Chips, EmptyNote, GroupCard, NameSheet, NewGroupCard, RecipeCard } from '../components/Cards'
+import { Chips, EmptyNote, GroupCard, NewGroupCard, RecipeCard } from '../components/Cards'
+import { CreateGroupSheet } from '../components/GroupSheets'
 import { IconSearch } from '../components/Icons'
 
 /** Recetario: todas mis recetas y mis grupos. */
@@ -71,7 +72,7 @@ function MisRecetas() {
         />
       </div>
       <div className="pt-3">
-        <Chips items={['Todas', ...CATEGORIES]} value={cat} onChange={setCat} label="Filtrar por tipo de plato" />
+        <Chips items={['Todas', ...usedCategories(recipes ?? [])]} value={cat} onChange={setCat} label="Filtrar por tipo de plato" />
       </div>
       {error && <p className="mx-5 mt-3 rounded-2xl bg-error-bg p-3 text-sm font-semibold text-error">{error}</p>}
       {!recipes ? (
@@ -101,28 +102,32 @@ function MisGrupos() {
   const navigate = useNavigate()
   const [groups, setGroups] = useState(null)
   const [creating, setCreating] = useState(false)
+  const [error, setError] = useState('')
 
   useEffect(() => {
-    groupsApi.list().then(setGroups)
+    groupsApi
+      .list()
+      .then(setGroups)
+      .catch((e) => {
+        setGroups([])
+        setError(e.message)
+      })
   }, [])
 
-  const create = async (name) => {
-    const g = await groupsApi.create(name)
+  const create = (g) => {
     setCreating(false)
     navigate(`/grupos/${g.id}`)
   }
 
   return (
     <>
-      <p className="mx-5 mt-4 rounded-2xl bg-crema px-4 py-3 text-sm font-semibold text-[#5B5420]">
-        Vista previa: los grupos todavía no se comparten con otras personas.
-      </p>
+      {error && <p className="mx-5 mt-4 rounded-2xl bg-error-bg p-3 text-sm font-semibold text-error">{error}</p>}
       {!groups ? (
         <div className="flex py-16">
           <Spinner />
         </div>
       ) : (
-        <div className="flex flex-col gap-3 px-5 pt-3">
+        <div className="flex flex-col gap-3 px-5 pt-4">
           {groups.map((g) => (
             <GroupCard key={g.id} group={g} wide />
           ))}
@@ -130,7 +135,7 @@ function MisGrupos() {
         </div>
       )}
       {creating && (
-        <NameSheet title="Nuevo grupo" label="Nombre del grupo" submitLabel="Crear grupo" onSubmit={create} onClose={() => setCreating(false)} />
+        <CreateGroupSheet onCreated={create} onClose={() => setCreating(false)} />
       )}
     </>
   )

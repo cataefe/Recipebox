@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { CATEGORIES, INGREDIENT_CHIPS, hasIngredient, recipesApi } from '../lib/recipes'
+import { INGREDIENT_CHIPS, usedCategories, hasIngredient, recipesApi } from '../lib/recipes'
 import { groupsApi } from '../lib/groups'
 import { isSupabaseEnabled } from '../lib/supabase'
 import { TabScreen } from '../components/TabBar'
@@ -11,11 +11,12 @@ import {
   EmptyNote,
   GroupCard,
   MiniRecipeCard,
-  NameSheet,
   NewGroupCard,
   SectionHeader,
 } from '../components/Cards'
 import AccountMenu from '../components/AccountMenu'
+import { CreateGroupSheet } from '../components/GroupSheets'
+import RecipeActionsSheet from '../components/RecipeActionsSheet'
 
 export default function Inicio() {
   const navigate = useNavigate()
@@ -29,12 +30,22 @@ export default function Inicio() {
   const [seeding, setSeeding] = useState(false)
   const [newGroup, setNewGroup] = useState(false)
   const [error, setError] = useState('')
+  const [actionsFor, setActionsFor] = useState(null)
+
+  const markSaved = (id) => {
+    setSaved((s) => new Set(s).add(id))
+    setPopular((l) => l?.map((r) => (r.id === id ? { ...r, saves: (r.saves ?? 0) + 1 } : r)))
+    loadMine()
+  }
 
   const loadMine = () => recipesApi.list().then(setMine).catch((e) => setError(e.message))
 
   useEffect(() => {
     loadMine()
-    groupsApi.list().then(setGroups)
+    groupsApi
+      .list()
+      .then(setGroups)
+      .catch(() => setGroups([]))
     recipesApi
       .listPublic()
       .then(setPopular)
@@ -68,8 +79,7 @@ export default function Inicio() {
     }
   }
 
-  const createGroup = async (name) => {
-    const g = await groupsApi.create(name)
+  const createGroup = (g) => {
     setNewGroup(false)
     navigate(`/grupos/${g.id}`)
   }
@@ -98,7 +108,7 @@ export default function Inicio() {
 
       {/* 1. Mis recetas */}
       <SectionHeader title="Mis recetas" to="/recetario" count={mine?.length} />
-      <Chips items={['Todas', ...CATEGORIES]} value={cat} onChange={setCat} label="Filtrar mis recetas por tipo de plato" />
+      <Chips items={['Todas', ...usedCategories(mine ?? [])]} value={cat} onChange={setCat} label="Filtrar mis recetas por tipo de plato" />
       {!mine ? (
         <div className="flex py-10">
           <Spinner />
@@ -153,20 +163,20 @@ export default function Inicio() {
       ) : (
         <Carousel label="Recetas populares">
           {popularFiltered.map((r) => (
-            <MiniRecipeCard key={r.id} recipe={r} showAuthor saved={saved.has(r.id)} />
+            <MiniRecipeCard key={r.id} recipe={r} showAuthor saved={saved.has(r.id)} onActions={setActionsFor} />
           ))}
         </Carousel>
       )}
 
-      {newGroup && (
-        <NameSheet
-          title="Nuevo grupo"
-          label="Nombre del grupo"
-          submitLabel="Crear grupo"
-          onSubmit={createGroup}
-          onClose={() => setNewGroup(false)}
+      {actionsFor && (
+        <RecipeActionsSheet
+          recipe={actionsFor}
+          saved={saved.has(actionsFor.id)}
+          onSaved={markSaved}
+          onClose={() => setActionsFor(null)}
         />
       )}
+      {newGroup && <CreateGroupSheet onCreated={createGroup} onClose={() => setNewGroup(false)} />}
     </TabScreen>
   )
 }
