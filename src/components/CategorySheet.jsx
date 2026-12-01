@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { addCategory, allCategories, categoryBg } from '../lib/recipes'
 import { IconCheck, IconClose, IconPlus } from './Icons'
+import ClearButton from './ClearButton'
 
 /** Hoja inferior para elegir la categoría de una receta, o crear una nueva. */
 export default function CategorySheet({ value, onSelect, onClose }) {
@@ -67,15 +68,18 @@ export default function CategorySheet({ value, onSelect, onClose }) {
                 add()
               }}
             >
-              <input
-                ref={input}
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                maxLength={30}
-                placeholder="Ej: Sopas"
-                aria-label="Nombre de la nueva categoría"
-                className="field-input min-w-0 flex-1"
-              />
+              <div className="relative min-w-0 flex-1">
+                <input
+                  ref={input}
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  maxLength={30}
+                  placeholder="Ej: Sopas"
+                  aria-label="Nombre de la nueva categoría"
+                  className="field-input w-full pr-12"
+                />
+                <ClearButton value={name} onClear={() => setName('')} />
+              </div>
               <button type="submit" disabled={!name.trim()} className="btn-primary px-5">
                 Agregar
               </button>

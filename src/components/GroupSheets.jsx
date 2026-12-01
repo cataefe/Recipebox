@@ -4,6 +4,7 @@ import { recipesApi, categoryBg } from '../lib/recipes'
 import { cleanUsername, usernameError } from '../lib/profile'
 import { IconCheck, IconClose, IconPlus } from './Icons'
 import { Spinner } from './ui'
+import ClearButton from './ClearButton'
 
 /** Estructura común de las hojas inferiores. */
 export function Sheet({ title, onClose, children, as: Tag = 'div', ...rest }) {
@@ -117,7 +118,14 @@ export function UsernameAdder({ onAdd, exclude = [], meId, autoFocus = false }) 
             placeholder="username"
             aria-label="Username de la persona"
             aria-invalid={!!error}
-            className="field-input w-full pl-9"
+            className="field-input w-full pr-12 pl-9"
+          />
+          <ClearButton
+            value={value}
+            onClear={() => {
+              setValue('')
+              setError('')
+            }}
           />
         </div>
         <button type="button" onClick={add} disabled={busy || !value.trim()} className="btn-primary px-5">
@@ -169,15 +177,18 @@ export function CreateGroupSheet({ onCreated, onClose }) {
         <label htmlFor="ng-name" className="field-label">
           Nombre del grupo
         </label>
-        <input
-          ref={nameRef}
-          id="ng-name"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          maxLength={40}
-          placeholder="Ej: Familia"
-          className="field-input"
-        />
+        <div className="relative">
+          <input
+            ref={nameRef}
+            id="ng-name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            maxLength={40}
+            placeholder="Ej: Familia"
+            className="field-input w-full pr-12"
+          />
+          <ClearButton value={name} onClear={() => setName('')} />
+        </div>
       </div>
 
       <div className="field">

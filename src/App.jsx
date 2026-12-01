@@ -14,6 +14,7 @@ import Listo from './screens/Listo'
 import Login from './screens/Login'
 import ElegirUsername from './screens/ElegirUsername'
 import Perfil from './screens/Perfil'
+import Asistente from './screens/Asistente'
 import NotFound from './screens/NotFound'
 
 export default function App() {
@@ -47,6 +48,7 @@ export default function App() {
       <Route path="/recetario" element={<Recetario />} />
       {/* Flujos sin barra de pestañas */}
       <Route path="/grupos/:id" element={<Grupo />} />
+      <Route path="/asistente" element={<Asistente />} />
       {isSupabaseEnabled && <Route path="/perfil" element={<Perfil />} />}
       <Route path="/nueva" element={<NuevaReceta />} />
       <Route path="/receta/:id" element={<Detalle />} />

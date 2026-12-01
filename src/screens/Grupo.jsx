@@ -8,6 +8,7 @@ import { AddMemberSheet, ShareRecipeSheet, UserBadge } from '../components/Group
 import OptionsMenu from '../components/OptionsMenu'
 import NewRecipeSheet from '../components/NewRecipeSheet'
 import NotFound from './NotFound'
+import ClearButton from '../components/ClearButton'
 
 const linkCls =
   'flex h-12 cursor-pointer items-center gap-2 border-0 bg-transparent px-0 text-[15px] font-bold text-ink underline-offset-4 hover:underline'
@@ -325,15 +326,18 @@ function EditGroupSheet({ group, canRename = true, onSave, onClose }) {
             <label htmlFor="edit-group-name" className="field-label">
               Nombre del grupo
             </label>
-            <input
-              ref={ref}
-              id="edit-group-name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              maxLength={40}
-              placeholder="Ej: Familia"
-              className="field-input"
-            />
+            <div className="relative">
+              <input
+                ref={ref}
+                id="edit-group-name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                maxLength={40}
+                placeholder="Ej: Familia"
+                className="field-input w-full pr-12"
+              />
+              <ClearButton value={name} onClear={() => setName('')} />
+            </div>
           </div>
         )}
         <button type="submit" disabled={!name.trim() || busy} className="btn-primary">

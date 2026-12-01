@@ -4,6 +4,7 @@ import { CATEGORIES } from '../lib/recipes'
 import { guessMinutes, parseRecipeText } from '../lib/importText'
 import { Sheet } from './GroupSheets'
 import { IconBack, IconBook, IconCamera, IconLink, IconPlusCircle } from './Icons'
+import ClearButton from './ClearButton'
 
 /** Convierte lo importado en los campos del formulario de Nueva receta. */
 function toPrefill({ title, ingredients, steps, minutes, imageUrl, category, description, source, url }, note) {
@@ -193,23 +194,33 @@ export default function NewRecipeSheet({ onClose, group = null, onPickExisting }
             <label htmlFor="imp-url" className="field-label">
               Link de la receta
             </label>
-            <input
-              ref={urlRef}
-              id="imp-url"
-              type="url"
-              inputMode="url"
-              autoCapitalize="none"
-              autoCorrect="off"
-              spellCheck={false}
-              value={url}
-              onChange={(e) => {
-                setUrl(e.target.value)
-                setError('')
-              }}
-              placeholder="https://..."
-              aria-invalid={!!error}
-              className="field-input"
-            />
+            <div className="relative">
+              <input
+                ref={urlRef}
+                id="imp-url"
+                type="url"
+                inputMode="url"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                value={url}
+                onChange={(e) => {
+                  setUrl(e.target.value)
+                  setError('')
+                }}
+                placeholder="https://..."
+                aria-invalid={!!error}
+                className="field-input w-full pr-12"
+              />
+              <ClearButton
+                value={url}
+                onClear={() => {
+                  setUrl('')
+                  setError('')
+                }}
+                label="Borrar link"
+              />
+            </div>
             <span className="text-sm text-muted-2">
               Funciona mejor con sitios de recetas. De YouTube e Instagram traemos el título, la foto y lo que diga la descripción.
             </span>

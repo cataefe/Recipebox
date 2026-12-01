@@ -7,6 +7,7 @@ import { Spinner } from '../components/ui'
 import { Chips, EmptyNote, GroupCard, NewGroupCard, RecipeCard } from '../components/Cards'
 import { CreateGroupSheet } from '../components/GroupSheets'
 import { IconSearch } from '../components/Icons'
+import ClearButton from '../components/ClearButton'
 
 /** Recetario: todas mis recetas y mis grupos. */
 export default function Recetario() {
@@ -60,16 +61,18 @@ function MisRecetas() {
 
   return (
     <>
-      <div className="mx-5 mt-4 flex h-12 items-center gap-2.5 rounded-full bg-soft px-4 text-muted">
+      <div className="relative mx-5 mt-4 flex h-12 items-center gap-2.5 rounded-full bg-soft pr-11 pl-4 text-muted">
         <IconSearch />
         <input
-          type="search"
+          type="text"
+          inputMode="search"
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder="Buscar por título o ingrediente..."
           aria-label="Buscar en mis recetas"
           className="h-full min-w-0 flex-1 border-0 bg-transparent text-base font-medium text-ink outline-none"
         />
+        <ClearButton value={q} onClear={() => setQ('')} label="Borrar búsqueda" />
       </div>
       <div className="pt-3">
         <Chips items={['Todas', ...usedCategories(recipes ?? [])]} value={cat} onChange={setCat} label="Filtrar por tipo de plato" />

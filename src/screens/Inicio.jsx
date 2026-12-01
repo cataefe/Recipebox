@@ -15,6 +15,7 @@ import {
   SectionHeader,
 } from '../components/Cards'
 import AccountMenu from '../components/AccountMenu'
+import { IconArrowRight, IconSparkle } from '../components/Icons'
 import { CreateGroupSheet } from '../components/GroupSheets'
 import RecipeActionsSheet from '../components/RecipeActionsSheet'
 
@@ -93,13 +94,33 @@ export default function Inicio() {
 
       {error && <p className="mx-5 mt-4 rounded-2xl bg-error-bg p-4 text-sm font-semibold text-error">{error}</p>}
 
+      {/* Asistente: ayuda a decidir qué cocinar */}
+      <Link
+        to="/asistente"
+        className="mx-5 mt-4 flex min-h-14 items-center gap-3 rounded-full border-2 border-solid border-ink bg-white py-1.5 pr-2 pl-2 text-ink no-underline"
+      >
+        <span className="grid size-10 flex-none place-items-center rounded-full bg-lavanda">
+          <IconSparkle size={20} />
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col">
+          <b className="text-[15px] leading-tight">¿No sabes qué cocinar?</b>
+          <span className="truncate text-[13px] font-semibold text-muted-2">Pregúntale al asistente</span>
+        </span>
+        <span className="grid size-10 flex-none place-items-center rounded-full bg-amarillo">
+          <IconArrowRight size={18} />
+        </span>
+      </Link>
+
       {lastCooked && (
-        <div className="relative mx-5 mt-[18px] box-border min-h-[168px] overflow-clip rounded-[28px] bg-crema p-5">
-          <Plate src={lastCooked.imageUrl} alt={lastCooked.title} size={150} className="top-[18px] -right-7" />
-          <div className="relative flex w-[200px] flex-col gap-1.5">
-            <span className="text-sm font-semibold text-[#5B5420]">Lo último que cocinaste</span>
-            <h2 className="m-0 text-[21px] leading-[1.1] font-extrabold">{lastCooked.title}</h2>
-            <Link to={`/receta/${lastCooked.id}/cocinar`} className="btn-primary mt-2.5 self-start">
+        <div className="relative mx-5 mt-3 box-border flex min-h-[112px] items-center overflow-clip rounded-[24px] bg-crema px-4 py-3.5">
+          <Plate src={lastCooked.imageUrl} alt={lastCooked.title} size={104} className="top-1/2 -right-5 -translate-y-1/2" />
+          <div className="relative flex w-[210px] max-w-[calc(100%-96px)] flex-col items-start gap-1">
+            <span className="text-[13px] font-semibold text-[#5B5420]">Lo último que cocinaste</span>
+            <h2 className="m-0 line-clamp-1 text-[17px] leading-[1.15] font-extrabold">{lastCooked.title}</h2>
+            <Link
+              to={`/receta/${lastCooked.id}/cocinar`}
+              className="mt-1 inline-flex h-10 items-center rounded-full bg-amarillo px-4 text-[15px] font-extrabold text-ink no-underline"
+            >
               Cocinar de nuevo
             </Link>
           </div>

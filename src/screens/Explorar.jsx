@@ -7,6 +7,7 @@ import { Sheet } from '../components/GroupSheets'
 import IngredientPicker from '../components/IngredientPicker'
 import { IconFilter, IconSearch } from '../components/Icons'
 import RecipeActionsSheet from '../components/RecipeActionsSheet'
+import ClearButton from '../components/ClearButton'
 
 const NO_FILTERS = { categories: [], include: [], exclude: [] }
 
@@ -78,16 +79,18 @@ export default function Explorar() {
         <p className="m-0 mt-1 text-[15px] font-medium text-muted-2">Recetas que comparte la comunidad.</p>
       </div>
 
-      <div className="mx-5 mt-4 flex h-12 items-center gap-2.5 rounded-full bg-soft px-4 text-muted">
+      <div className="relative mx-5 mt-4 flex h-12 items-center gap-2.5 rounded-full bg-soft pr-11 pl-4 text-muted">
         <IconSearch />
         <input
-          type="search"
+          type="text"
+          inputMode="search"
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder="Busca por plato, ingrediente o autor..."
           aria-label="Buscar recetas de la comunidad"
           className="h-full min-w-0 flex-1 border-0 bg-transparent text-base font-medium text-ink outline-none"
         />
+        <ClearButton value={q} onClear={() => setQ('')} label="Borrar búsqueda" />
       </div>
 
       {/* Orden (a lo ancho) y botón de filtros */}

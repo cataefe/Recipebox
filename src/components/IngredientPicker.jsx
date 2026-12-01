@@ -1,6 +1,7 @@
 import { useId, useMemo, useState } from 'react'
 import { normalize } from '../lib/recipes'
 import { IconClose, IconPlus, IconSearch } from './Icons'
+import ClearButton from './ClearButton'
 
 /**
  * Buscador de ingredientes con selección múltiple.
@@ -58,8 +59,9 @@ export default function IngredientPicker({ id, label, help, value, onChange, sug
           autoComplete="off"
           placeholder={placeholder}
           aria-controls={listId}
-          className="field-input w-full pl-11"
+          className="field-input w-full pr-12 pl-11"
         />
+        <ClearButton value={q} onClear={() => setQ('')} />
       </div>
 
       {nq && (

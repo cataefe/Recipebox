@@ -17,6 +17,7 @@ import { RoundButton, Screen, Spinner, Toggle } from '../components/ui'
 import CategorySheet from '../components/CategorySheet'
 import NotFound from './NotFound'
 import { IconAlert, IconBack, IconCheck, IconChevronDown, IconPencil, IconPhoto, IconPlus } from '../components/Icons'
+import ClearButton from '../components/ClearButton'
 
 const DRAFT_KEY = 'recipebox:draft'
 const EMPTY = {
@@ -267,15 +268,18 @@ export default function NuevaReceta() {
             <label htmlFor="pa-t" className="field-label">
               Título de la preparación *
             </label>
-            <input
-              id="pa-t"
-              value={f.title}
-              onChange={set('title')}
-              placeholder="Ej: Porotos granados"
-              aria-required="true"
-              aria-invalid={err}
-              className="field-input"
-            />
+            <div className="relative">
+              <input
+                id="pa-t"
+                value={f.title}
+                onChange={set('title')}
+                placeholder="Ej: Porotos granados"
+                aria-required="true"
+                aria-invalid={err}
+                className="field-input w-full pr-12"
+              />
+              <ClearButton value={f.title} onClear={() => setF((p) => ({ ...p, title: '' }))} label="Borrar título" />
+            </div>
             {err && (
               <span className="flex items-center gap-1.5 text-sm font-bold text-error">
                 <IconAlert />
@@ -331,13 +335,16 @@ export default function NuevaReceta() {
                 {plural(nIng, 'ingrediente', 'ingredientes')}
               </span>
             </div>
-            <textarea
-              id="pa-ing"
-              value={f.ing}
-              onChange={set('ing')}
-              placeholder={'8 choclos desgranados\n500 g de carne molida\n1 taza de leche'}
-              className="field-input field-textarea"
-            />
+            <div className="relative">
+              <textarea
+                id="pa-ing"
+                value={f.ing}
+                onChange={set('ing')}
+                placeholder={'8 choclos desgranados\n500 g de carne molida\n1 taza de leche'}
+                className="field-input field-textarea w-full pr-12"
+              />
+              <ClearButton multiline value={f.ing} onClear={() => setF((p) => ({ ...p, ing: '' }))} label="Borrar ingredientes" />
+            </div>
             <span className="text-sm text-muted-2">Un ingrediente por línea. Puedes pegar una lista completa.</span>
           </div>
 
@@ -348,13 +355,16 @@ export default function NuevaReceta() {
               </label>
               <span className="rounded-full bg-lima px-3 py-1 text-sm font-bold">{plural(nSt, 'paso', 'pasos')}</span>
             </div>
-            <textarea
-              id="pa-st"
-              value={f.st}
-              onChange={set('st')}
-              placeholder={'Sofríe la cebolla con el comino\nAgrega la carne y cocina 10 minutos'}
-              className="field-input field-textarea"
-            />
+            <div className="relative">
+              <textarea
+                id="pa-st"
+                value={f.st}
+                onChange={set('st')}
+                placeholder={'Sofríe la cebolla con el comino\nAgrega la carne y cocina 10 minutos'}
+                className="field-input field-textarea w-full pr-12"
+              />
+              <ClearButton multiline value={f.st} onClear={() => setF((p) => ({ ...p, st: '' }))} label="Borrar pasos" />
+            </div>
             <span className="text-sm text-muted-2">
               Cada paso en una línea nueva. Si dices “10 minutos”, el paso tendrá temporizador.
             </span>
@@ -373,13 +383,16 @@ export default function NuevaReceta() {
               </span>
               Mis notas personales
             </label>
-            <textarea
-              id="pa-no"
-              value={f.notes}
-              onChange={set('notes')}
-              placeholder="Sustituciones, secretos de familia, ajustes de porciones..."
-              className="field-input field-textarea min-h-[88px] bg-white"
-            />
+            <div className="relative">
+              <textarea
+                id="pa-no"
+                value={f.notes}
+                onChange={set('notes')}
+                placeholder="Sustituciones, secretos de familia, ajustes de porciones..."
+                className="field-input field-textarea min-h-[88px] w-full bg-white pr-12"
+              />
+              <ClearButton multiline value={f.notes} onClear={() => setF((p) => ({ ...p, notes: '' }))} label="Borrar notas" />
+            </div>
           </div>
 
           <label className="relative flex cursor-pointer items-center gap-3.5 overflow-hidden rounded-[26px] bg-crema p-[18px]">

@@ -54,6 +54,12 @@ export const IconFilter = ({ size = 20 }) => (
     <circle cx="10" cy="17" r="2" />
   </svg>
 )
+export const IconSparkle = ({ size = 20 }) => (
+  <svg {...base} width={size} height={size} strokeWidth="2">
+    <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" />
+    <path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" />
+  </svg>
+)
 export const IconClose = ({ size = 22 }) => (
   <svg {...base} width={size} height={size} strokeWidth="2.4">
     <path d="M6 6l12 12M18 6L6 18" />

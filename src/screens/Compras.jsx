@@ -5,6 +5,7 @@ import { TabScreen } from '../components/TabBar'
 import { Spinner } from '../components/ui'
 import { EmptyNote } from '../components/Cards'
 import { IconCheck, IconClose, IconPlus } from '../components/Icons'
+import ClearButton from '../components/ClearButton'
 
 /** Lista de compras: ítems manuales y los que vienen de una receta. */
 export default function Compras() {
@@ -77,13 +78,16 @@ export default function Compras() {
         <label htmlFor="shop-add" className="sr-only">
           Agregar a la lista
         </label>
-        <input
-          id="shop-add"
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder="Ej: 1 kg de tomates"
-          className="field-input min-w-0 flex-1"
-        />
+        <div className="relative min-w-0 flex-1">
+          <input
+            id="shop-add"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder="Ej: 1 kg de tomates"
+            className="field-input w-full pr-12"
+          />
+          <ClearButton value={text} onClear={() => setText('')} />
+        </div>
         <button type="submit" disabled={!text.trim()} className="btn-primary flex-none px-4">
           <IconPlus size={20} />
           Agregar
