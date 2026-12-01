@@ -69,7 +69,9 @@ export default function Grupo() {
 
   const save = (patch) =>
     run(async () => {
-      await groupsApi.update(group.id, patch)
+      // El admin edita nombre y foto; los demás integrantes solo la foto.
+      if (group.isAdmin) await groupsApi.update(group.id, patch)
+      else await groupsApi.setPhoto(group.id, patch.photo)
       await load()
       setSheet(null)
     })
@@ -107,26 +109,39 @@ export default function Grupo() {
         { label: 'Editar', Icon: () => <IconPencil size={19} w={2.2} extra />, onClick: () => setSheet('edit') },
         { label: 'Eliminar', Icon: IconTrash, onClick: remove, danger: true },
       ]
-    : [{ label: 'Salir del grupo', Icon: IconLogout, onClick: leave, danger: true }]
+    : [
+        { label: 'Cambiar foto', Icon: () => <IconPhoto size={20} />, onClick: () => setSheet('edit') },
+        { label: 'Salir del grupo', Icon: IconLogout, onClick: leave, danger: true },
+      ]
 
   return (
     <Screen>
       <div className="flex-1 overflow-y-auto pb-8">
-        <div className={`mx-3 mt-3 rounded-[34px] p-[18px] ${group.color}`}>
-          <div className="flex justify-between">
+        {/* Cabecera tipo portada: la foto del grupo de fondo y la información encima. */}
+        <div className={`relative mx-3 mt-3 flex h-[220px] flex-col justify-between overflow-clip rounded-[34px] p-[18px] ${group.color}`}>
+          {group.photo && (
+            <>
+              <img src={group.photo} alt="" className="absolute inset-0 size-full object-cover" />
+              <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-b from-black/10 via-black/20 to-black/70" />
+            </>
+          )}
+          <div className="relative flex justify-between">
             <RoundButton to="/recetario?vista=grupos" label="Volver a Mis grupos" white>
               <IconBack />
             </RoundButton>
             <OptionsMenu label="Opciones del grupo" items={menu} />
           </div>
-          <div className="mt-4 flex flex-col gap-3">
-            <GroupAvatar group={group} size={88} />
-            <span className="inline-flex items-center gap-1.5 text-sm font-bold">
-              <IconUsers size={16} />
-              Grupo · {others} {others === 1 ? 'integrante' : 'integrantes'}
+          <div className={`relative flex items-end justify-between gap-3 ${group.photo ? 'text-white' : 'text-ink'}`}>
+            <div className="flex min-w-0 flex-col gap-1">
+              <span className="inline-flex items-center gap-1.5 text-sm font-bold">
+                <IconUsers size={16} />
+                Grupo · {others} {others === 1 ? 'integrante' : 'integrantes'}
+              </span>
+              <h1 className="m-0 truncate text-[28px] leading-[1.1] font-extrabold tracking-[-0.02em]">{group.name}</h1>
+            </div>
+            <span className="flex-none pb-1">
+              <Avatars names={group.members.map((m) => m.username)} max={4} />
             </span>
-            <h1 className="m-0 text-[28px] leading-[1.05] font-extrabold tracking-[-0.02em]">{group.name}</h1>
-            <Avatars names={group.members.map((m) => m.username)} max={6} />
           </div>
         </div>
 
@@ -207,7 +222,9 @@ export default function Grupo() {
         )}
       </div>
 
-      {sheet === 'edit' && <EditGroupSheet group={group} onSave={save} onClose={() => setSheet(null)} />}
+      {sheet === 'edit' && (
+        <EditGroupSheet group={group} canRename={group.isAdmin} onSave={save} onClose={() => setSheet(null)} />
+      )}
       {sheet === 'members' && (
         <AddMemberSheet group={group} meId={me?.id} onAdded={load} onClose={() => setSheet(null)} />
       )}
@@ -220,7 +237,7 @@ export default function Grupo() {
 }
 
 /** Hoja inferior para cambiar el nombre y la foto del grupo. */
-function EditGroupSheet({ group, onSave, onClose }) {
+function EditGroupSheet({ group, canRename = true, onSave, onClose }) {
   const [name, setName] = useState(group.name)
   const [photo, setPhoto] = useState(group.photo)
   const [busy, setBusy] = useState(false)
@@ -264,7 +281,7 @@ function EditGroupSheet({ group, onSave, onClose }) {
       >
         <div className="flex items-center justify-between gap-3">
           <h2 id="edit-group-title" className="m-0 text-[23px] font-extrabold">
-            Editar grupo
+            {canRename ? 'Editar grupo' : 'Foto del grupo'}
           </h2>
           <button
             type="button"
@@ -303,20 +320,22 @@ function EditGroupSheet({ group, onSave, onClose }) {
         </div>
         {error && <p className="m-0 text-sm font-semibold text-error">{error}</p>}
 
-        <div className="field">
-          <label htmlFor="edit-group-name" className="field-label">
-            Nombre del grupo
-          </label>
-          <input
-            ref={ref}
-            id="edit-group-name"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            maxLength={40}
-            placeholder="Ej: Familia"
-            className="field-input"
-          />
-        </div>
+        {canRename && (
+          <div className="field">
+            <label htmlFor="edit-group-name" className="field-label">
+              Nombre del grupo
+            </label>
+            <input
+              ref={ref}
+              id="edit-group-name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              maxLength={40}
+              placeholder="Ej: Familia"
+              className="field-input"
+            />
+          </div>
+        )}
         <button type="submit" disabled={!name.trim() || busy} className="btn-primary">
           Guardar
         </button>

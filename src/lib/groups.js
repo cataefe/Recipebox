@@ -16,8 +16,8 @@ export const initials = (name) =>
     .slice(0, 2)
     .toUpperCase()
 
-/** Achica la foto y la devuelve como data URL (se guarda junto al grupo). */
-const photoFromFile = (file) => resizeToDataUrl(file, 400)
+/** Achica la foto y la devuelve como data URL (se guarda junto al grupo; se usa como portada). */
+const photoFromFile = (file) => resizeToDataUrl(file, 900)
 
 // ---------- Modo local (simulación) ----------
 
@@ -122,6 +122,9 @@ const local = {
   },
   async remove(id) {
     localSave((await localLoad()).filter((g) => g.id !== id))
+  },
+  async setPhoto(id, photo) {
+    await localEdit(id, (g) => Object.assign(g, { photo }))
   },
   async addMember(id, member) {
     await localEdit(id, (g) => {
@@ -250,6 +253,13 @@ const remote = {
   },
   async remove(id) {
     check(await supabase.from('groups').delete().eq('id', id))
+  },
+  /** Cualquier integrante puede cambiar la foto (ver supabase/007_foto_grupo_integrantes.sql). */
+  async setPhoto(id, photo) {
+    const res = await supabase.rpc('set_group_photo', { g: id, photo })
+    if (res.error && /set_group_photo/.test(res.error.message))
+      throw new Error('Falta ejecutar supabase/007_foto_grupo_integrantes.sql en Supabase.')
+    check(res)
   },
   async addMember(id, member) {
     const res = await supabase.from('group_members').insert({ group_id: id, user_id: member.id })

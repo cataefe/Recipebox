@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { plural } from '../lib/recipes'
 import { useBackToRecipe, useRecipe } from '../lib/useRecipe'
-import { Diamond, Plate, RoundButton, Screen, Spinner } from '../components/ui'
-import { IconArrowRight, IconCheck, IconClose, IconPencil, IconTimer } from '../components/Icons'
+import { Plate, RoundButton, Screen, Spinner } from '../components/ui'
+import { IconCheck, IconClose, IconPencil, IconTimer } from '../components/Icons'
 import NotFound from './NotFound'
 
 export default function Listo() {
@@ -56,39 +56,25 @@ export default function Listo() {
       </div>
 
       <div className="flex flex-1 flex-col gap-3 overflow-y-auto px-4 pt-3.5 pb-3">
-        <div className="relative box-border flex min-h-[250px] flex-none flex-col justify-end gap-2 overflow-hidden rounded-[34px] bg-crema px-[22px] py-6">
-          <Diamond className="top-2.5 left-[140px]" size={100} radius={20} alpha={0.4} />
-          <Plate src={r.imageUrl} alt={`${r.title} terminado`} size={190} className="-top-[30px] -right-10" />
-          <span className="relative grid size-14 place-items-center rounded-full bg-ink text-amarillo">
-            <IconCheck size={28} w={3} />
-          </span>
-          <h1 className="relative m-0 mt-1.5 text-[30px] leading-[1.05] font-extrabold tracking-[-0.02em]">
-            ¡Listo!
-            <br />
-            Buen provecho
-          </h1>
-          <p className="relative m-0 text-base font-semibold text-[#5B5420]">
-            Terminaste {r.steps.length === 1 ? 'el paso' : `los ${r.steps.length} pasos`}.
-          </p>
-        </div>
-
-        <div className="grid flex-none grid-cols-2 gap-3">
-          <div className="flex flex-col gap-2.5 rounded-[26px] bg-menta p-4">
-            <span className="grid size-10 place-items-center rounded-full bg-white">
-              <IconTimer size={20} />
+        {/* Resumen compacto: la acción principal de esta pantalla es anotar tus cambios. */}
+        <div className="relative box-border flex min-h-[132px] flex-none items-center overflow-hidden rounded-[30px] bg-crema px-[18px] py-4">
+          <Plate src={r.imageUrl} alt={`${r.title} terminado`} size={132} className="-top-3 -right-8" />
+          <div className="relative flex max-w-[calc(100%-110px)] flex-col gap-1.5">
+            <span className="flex items-center gap-2.5">
+              <span className="grid size-9 flex-none place-items-center rounded-full bg-ink text-amarillo">
+                <IconCheck size={18} w={3} />
+              </span>
+              <h1 className="m-0 text-[22px] leading-[1.1] font-extrabold tracking-[-0.01em]">¡Listo! Buen provecho</h1>
             </span>
-            <span className="flex flex-col">
-              <b className="text-[23px] font-extrabold">{r.minutes} min</b>
-              <span className="text-[15px] font-semibold text-[#2F4A36]">Tiempo total</span>
-            </span>
-          </div>
-          <div className="flex flex-col gap-2.5 rounded-[26px] bg-durazno p-4">
-            <span className="grid size-10 place-items-center rounded-full bg-white">
-              <IconPencil size={20} />
-            </span>
-            <span className="flex flex-col">
-              <b className="text-[23px] font-extrabold">{plural(changes, 'cambio', 'cambios')}</b>
-              <span className="text-[15px] font-semibold text-[#5C4022]">Tu versión</span>
+            <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-semibold text-[#5B5420]">
+              <span className="inline-flex items-center gap-1">
+                <IconTimer size={15} />
+                {r.minutes} min
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <IconPencil size={14} />
+                {plural(changes, 'cambio', 'cambios')}
+              </span>
             </span>
           </div>
         </div>
@@ -125,13 +111,12 @@ export default function Listo() {
         )}
       </div>
 
-      <div className="pb-safe flex flex-none flex-col gap-1 px-4 pt-2">
-        <button type="button" onClick={back} className="btn-primary">
-          Volver a la receta
-        </button>
-        <Link to="/" replace className="flex h-12 items-center justify-center gap-1.5 text-base font-bold text-ink no-underline">
+      <div className="pb-safe flex flex-none flex-col gap-2.5 px-4 pt-2 pb-4">
+        <Link to="/" replace className="btn-primary no-underline">
           Ir al inicio
-          <IconArrowRight size={16} w={2.4} />
+        </Link>
+        <Link to="/recetario" replace className="btn-secondary text-ink no-underline">
+          Ir a Mis recetas
         </Link>
       </div>
     </Screen>

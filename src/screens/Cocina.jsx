@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { categoryBg } from '../lib/recipes'
 import { useBackToRecipe, useHandsFree, useRecipe } from '../lib/useRecipe'
 import { useHandGestures } from '../lib/useHandGestures'
-import { Diamond, RoundButton, Screen, Spinner } from '../components/ui'
+import { RoundButton, Screen, Spinner } from '../components/ui'
 import { IconArrowRight, IconBack, IconCheck, IconClose, IconPencil, IconTimer } from '../components/Icons'
 import NotFound from './NotFound'
 
@@ -223,10 +223,8 @@ export default function Cocina() {
 
         <div className="flex flex-1 flex-col gap-3 overflow-y-auto px-4 pt-4 pb-3">
           <div
-            className={`relative box-border flex min-h-[230px] items-center overflow-hidden rounded-[34px] px-[22px] py-[26px] ${categoryBg(r.category)}`}
+            className={`relative box-border flex min-h-[230px] flex-col items-start justify-center gap-4 overflow-hidden rounded-[34px] px-[18px] py-4 ${categoryBg(r.category)}`}
           >
-            <Diamond className="-top-5 -right-5" size={120} radius={24} alpha={0.35} />
-            <Diamond className="right-[60px] -bottom-10" size={90} radius={18} alpha={0.35} />
             <p
               className="relative m-0 leading-[1.28] font-bold tracking-[-0.01em]"
               style={{ fontSize: SIZES[size] }}
@@ -234,6 +232,13 @@ export default function Cocina() {
             >
               {st.text}
             </p>
+            {st.mod && (
+              // Tu cambio en este paso, dentro de la tarjeta y en formato outline.
+              <span className="relative inline-flex max-w-full items-center gap-2 rounded-full border-2 border-solid border-ink px-3.5 py-1.5 text-[15px] leading-[1.3] font-bold">
+                <IconPencil size={16} w={2.4} />
+                <span>Tu versión: {st.mod}</span>
+              </span>
+            )}
             {flash && (
               <span
                 aria-hidden="true"
@@ -244,41 +249,36 @@ export default function Cocina() {
             )}
           </div>
 
-          {st.mod && (
-            <div className="flex items-center gap-3 rounded-[26px] bg-durazno px-4 py-3.5 text-base leading-[1.3] font-bold">
-              <span className="grid size-10 flex-none place-items-center rounded-full bg-white">
-                <IconPencil w={2.4} />
-              </span>
-              <span>Tu versión: {st.mod}</span>
-            </div>
-          )}
-
           {st.minutes > 0 && (
             <button
               type="button"
               onClick={toggleTimer}
-              className={`flex cursor-pointer items-center gap-3 rounded-[26px] border-0 py-3.5 pr-3.5 pl-4 text-left text-ink ${mine ? 'bg-lavanda-2' : 'bg-lavanda'}`}
+              className={`flex cursor-pointer items-center gap-3 rounded-[22px] border-2 border-solid py-2 pr-2 pl-3 text-left text-ink ${mine && left === 0 ? 'border-amarillo bg-crema' : 'border-line bg-white'}`}
             >
-              <span className="grid size-12 flex-none place-items-center rounded-full bg-white">
-                <IconTimer />
+              <span className="grid size-10 flex-none place-items-center rounded-full bg-lavanda">
+                <IconTimer size={20} />
               </span>
               <span className="flex flex-1 flex-col items-start">
-                <span className="text-sm font-semibold">
+                <span className="text-[13px] font-semibold text-muted-2">
                   {mine ? (left > 0 ? 'Temporizador en curso' : '¡Tiempo cumplido!') : 'Temporizador'}
                 </span>
-                <span className="text-[25px] leading-[1.1] font-extrabold tabular-nums">
+                <span className="text-lg leading-tight font-bold tabular-nums">
                   {mine ? fmt(left) : `${st.minutes}:00`}
                 </span>
               </span>
-              <span className="flex h-11 flex-none items-center rounded-full bg-white px-[18px] text-base font-extrabold">
+              <span className="box-border flex h-10 flex-none items-center rounded-full border-2 border-solid border-ink bg-transparent px-4 text-[15px] font-bold">
                 {mine ? 'Detener' : 'Iniciar'}
               </span>
             </button>
           )}
 
-          <div className="flex flex-col gap-2.5 rounded-[26px] bg-soft-2 px-[18px] py-4">
-            <div className="flex items-center justify-between">
-              <span className="text-base font-extrabold">Usas en este paso</span>
+          <div className={`flex flex-col gap-2.5 rounded-[26px] bg-soft-2 px-[18px] ${uses.length ? 'py-4' : 'py-2.5'}`}>
+            <div className="flex items-center justify-between gap-3">
+              {/* Sin ingredientes nuevos: una sola línea compacta. */}
+              <span className="flex flex-col">
+                <span className="text-base font-extrabold">Ingredientes en este paso</span>
+                {uses.length === 0 && <span className="text-sm font-medium text-muted-2">Nada nuevo en este paso</span>}
+              </span>
               <button
                 type="button"
                 onClick={() => setSheet(true)}
@@ -287,20 +287,27 @@ export default function Cocina() {
                 Ver todos
               </button>
             </div>
-            <div className="flex flex-wrap gap-2">
-              {uses.map((u, i) => (
-                <span
-                  key={i}
-                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-white px-3.5 text-base font-bold"
-                >
-                  {u.name}
-                  {u.qty && <span className="font-semibold text-muted">{u.qty}</span>}
-                </span>
-              ))}
-              {uses.length === 0 && (
-                <span className="text-base font-medium text-muted-2">Nada nuevo, sigue con lo que tienes.</span>
-              )}
-            </div>
+            {uses.length > 0 && (
+              <ul className="m-0 flex list-none flex-col p-0">
+                {uses.map((u, i) => (
+                  <li
+                    key={i}
+                    className={`flex items-baseline gap-3 py-2.5 text-base ${i === 0 ? '' : 'border-0 border-t border-solid border-line'}`}
+                  >
+                    <span className="flex flex-1 flex-col items-start gap-1">
+                      <span className="font-bold">{u.name}</span>
+                      {u.mod && (
+                        <span className="inline-flex items-center gap-1.5 rounded-full border-2 border-solid border-ink px-2.5 py-0.5 text-sm font-bold">
+                          <IconPencil size={13} w={2.4} />
+                          Tu versión: {u.mod}
+                        </span>
+                      )}
+                    </span>
+                    {u.qty && <span className="flex-none font-semibold whitespace-nowrap text-muted-2">{u.qty}</span>}
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         </div>
 
@@ -362,8 +369,9 @@ export default function Cocina() {
                 <span className="flex flex-1 flex-col gap-1">
                   <span className={(st.uses ?? []).includes(i) ? 'font-extrabold' : 'font-medium'}>{it.name}</span>
                   {it.mod && (
-                    <span className="self-start rounded-full bg-durazno px-2.5 py-[3px] text-sm font-bold">
-                      Mi versión: {it.mod}
+                    <span className="inline-flex items-center gap-1.5 self-start rounded-full border-2 border-solid border-ink px-2.5 py-0.5 text-sm font-bold">
+                      <IconPencil size={13} w={2.4} />
+                      Tu versión: {it.mod}
                     </span>
                   )}
                 </span>
