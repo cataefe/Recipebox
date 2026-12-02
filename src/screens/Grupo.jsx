@@ -151,14 +151,13 @@ export default function Grupo() {
         {/* Integrantes */}
         <div className="flex items-center justify-between gap-3 px-5 pt-5">
           <h2 className="m-0 text-[20px] font-extrabold">Integrantes</h2>
-          {group.isAdmin && (
-            <button type="button" onClick={() => setSheet('members')} className={linkCls}>
-              <span className="grid size-[26px] flex-none place-items-center rounded-full bg-soft">
-                <IconPlus size={16} />
-              </span>
-              Agregar
-            </button>
-          )}
+          {/* Cualquier integrante puede sumar personas; quitarlas es solo del admin. */}
+          <button type="button" onClick={() => setSheet('members')} className={linkCls}>
+            <span className="grid size-[26px] flex-none place-items-center rounded-full bg-soft">
+              <IconPlus size={16} />
+            </span>
+            Agregar
+          </button>
         </div>
         <ul className="m-0 flex list-none flex-col px-5 pt-1">
           {group.members.map((m) => (

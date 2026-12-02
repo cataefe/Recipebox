@@ -4,7 +4,7 @@ import { recipesApi, usedCategories, categoryBg } from '../lib/recipes'
 import { DIETS, TIMES, describe, parseRequest, recommend, understoodSomething } from '../lib/assistant'
 import { FROM_APP } from '../lib/useRecipe'
 import { RoundButton, Screen, Spinner } from '../components/ui'
-import { ClockBadge, IconArrowRight, IconBack, IconSparkle } from '../components/Icons'
+import { ClockBadge, IconArrowRight, IconBack, IconChefAI } from '../components/Icons'
 import ClearButton from '../components/ClearButton'
 
 // Preguntas en orden. Se salta las que ya se respondieron escribiendo.
@@ -174,7 +174,7 @@ export default function Asistente() {
           <IconBack />
         </RoundButton>
         <span className="flex flex-col">
-          <span className="text-[17px] font-extrabold">Asistente de cocina</span>
+          <span className="text-[17px] font-extrabold">Tu chef</span>
           <span className="text-[13px] font-semibold text-muted-2">Te ayudo a elegir qué cocinar</span>
         </span>
       </div>
@@ -184,7 +184,7 @@ export default function Asistente() {
           m.from === 'bot' ? (
             <div key={i} className="flex max-w-[88%] items-end gap-2 self-start">
               <span className="grid size-8 flex-none place-items-center rounded-full bg-lavanda">
-                <IconSparkle size={16} />
+                <IconChefAI size={18} />
               </span>
               <p className="m-0 rounded-[20px] rounded-bl-md bg-soft px-3.5 py-2.5 text-[15px] leading-[1.4] font-medium">{m.text}</p>
             </div>

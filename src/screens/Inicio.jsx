@@ -15,7 +15,7 @@ import {
   SectionHeader,
 } from '../components/Cards'
 import AccountMenu from '../components/AccountMenu'
-import { IconArrowRight, IconSparkle } from '../components/Icons'
+import { IconArrowRight, IconChefAI } from '../components/Icons'
 import { CreateGroupSheet } from '../components/GroupSheets'
 import RecipeActionsSheet from '../components/RecipeActionsSheet'
 
@@ -94,25 +94,9 @@ export default function Inicio() {
 
       {error && <p className="mx-5 mt-4 rounded-2xl bg-error-bg p-4 text-sm font-semibold text-error">{error}</p>}
 
-      {/* Asistente: ayuda a decidir qué cocinar */}
-      <Link
-        to="/asistente"
-        className="mx-5 mt-4 flex min-h-14 items-center gap-3 rounded-full border-2 border-solid border-ink bg-white py-1.5 pr-2 pl-2 text-ink no-underline"
-      >
-        <span className="grid size-10 flex-none place-items-center rounded-full bg-lavanda">
-          <IconSparkle size={20} />
-        </span>
-        <span className="flex min-w-0 flex-1 flex-col">
-          <b className="text-[15px] leading-tight">¿No sabes qué cocinar?</b>
-          <span className="truncate text-[13px] font-semibold text-muted-2">Pregúntale al asistente</span>
-        </span>
-        <span className="grid size-10 flex-none place-items-center rounded-full bg-amarillo">
-          <IconArrowRight size={18} />
-        </span>
-      </Link>
 
       {lastCooked && (
-        <div className="relative mx-5 mt-3 box-border flex min-h-[112px] items-center overflow-clip rounded-[24px] bg-crema px-4 py-3.5">
+        <div className="relative mx-5 mt-4 box-border flex min-h-[112px] items-center overflow-clip rounded-[24px] bg-crema px-4 py-3.5">
           <Plate src={lastCooked.imageUrl} alt={lastCooked.title} size={104} className="top-1/2 -right-5 -translate-y-1/2" />
           <div className="relative flex w-[210px] max-w-[calc(100%-96px)] flex-col items-start gap-1">
             <span className="text-[13px] font-semibold text-[#5B5420]">Lo último que cocinaste</span>
@@ -126,6 +110,23 @@ export default function Inicio() {
           </div>
         </div>
       )}
+
+      {/* Asistente: ayuda a decidir qué cocinar */}
+      <Link
+        to="/asistente"
+        className="mx-5 mt-3 flex min-h-14 items-center gap-3 rounded-full border-2 border-solid border-ink bg-white py-1.5 pr-2 pl-2 text-ink no-underline"
+      >
+        <span className="grid size-10 flex-none place-items-center rounded-full bg-lavanda">
+          <IconChefAI size={22} />
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col">
+          <b className="text-[15px] leading-tight">¿No sabes qué cocinar?</b>
+          <span className="truncate text-[13px] font-semibold text-muted-2">Pregúntale a tu chef</span>
+        </span>
+        <span className="grid size-10 flex-none place-items-center rounded-full bg-amarillo">
+          <IconArrowRight size={18} />
+        </span>
+      </Link>
 
       {/* 1. Mis recetas */}
       <SectionHeader title="Mis recetas" to="/recetario" count={mine?.length} />

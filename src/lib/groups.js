@@ -264,6 +264,8 @@ const remote = {
   async addMember(id, member) {
     const res = await supabase.from('group_members').insert({ group_id: id, user_id: member.id })
     if (res.error?.code === '23505') return // ya estaba
+    if (res.error?.code === '42501')
+      throw new Error('Falta ejecutar supabase/008_integrantes_agregan.sql en Supabase para que los integrantes puedan agregar personas.')
     check(res)
   },
   async removeMember(id, userId) {

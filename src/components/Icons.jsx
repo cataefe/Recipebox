@@ -60,6 +60,14 @@ export const IconSparkle = ({ size = 20 }) => (
     <path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" />
   </svg>
 )
+/** Gorro de chef con destello (asistente). */
+export const IconChefAI = ({ size = 22 }) => (
+  <svg {...base} width={size} height={size} strokeWidth="1.9">
+    <path d="M5 15.5v-3a3 3 0 1 1 1.6-5.6 3.4 3.4 0 0 1 6.5 0 3 3 0 1 1 1.6 5.6v3" />
+    <path d="M5 15.5h9.7v3a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z" />
+    <path d="M19.3 1.8l.75 2.1 2.1.75-2.1.75-.75 2.1-.75-2.1-2.1-.75 2.1-.75z" fill="currentColor" strokeWidth="1.2" />
+  </svg>
+)
 export const IconClose = ({ size = 22 }) => (
   <svg {...base} width={size} height={size} strokeWidth="2.4">
     <path d="M6 6l12 12M18 6L6 18" />
