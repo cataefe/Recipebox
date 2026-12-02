@@ -191,10 +191,21 @@ function isoMinutes(s) {
   return (Number(m[1] ?? 0) * 24 + Number(m[2] ?? 0)) * 60 + Number(m[3] ?? 0)
 }
 
+/** Ancho aproximado de una imagen (por sus datos o por el nombre, ej. "foto-225x225.jpg"). */
+function widthOf(img) {
+  if (img && typeof img === 'object') return Number(img.width) || widthOf(img.url ?? img.contentUrl)
+  const m = String(img ?? '').match(/-(\d{2,4})x\d{2,4}\.\w+(?:\?|$)/)
+  return m ? Number(m[1]) : 10000 // sin tamaño en el nombre = imagen original
+}
+
+/** Elige la foto más grande (muchos sitios ponen primero una miniatura). */
 function imageOf(img) {
   if (!img) return ''
   if (typeof img === 'string') return img
-  if (Array.isArray(img)) return imageOf(img[0])
+  if (Array.isArray(img)) {
+    const best = [...img].sort((a, b) => widthOf(b) - widthOf(a))[0]
+    return imageOf(best)
+  }
   return img.url ?? img.contentUrl ?? ''
 }
 
@@ -243,7 +254,10 @@ export function extractRecipe(html, pageUrl) {
       ingredients: [].concat(recipe.recipeIngredient ?? recipe.ingredients ?? []).map(decode).filter(Boolean),
       steps: stepsOf(recipe.recipeInstructions),
       minutes: isoMinutes(recipe.totalTime) || isoMinutes(recipe.cookTime) + isoMinutes(recipe.prepTime),
-      imageUrl: absolute(imageOf(recipe.image) || meta(html, 'og:image')),
+      // Si la foto de la receta es una miniatura, se usa la de portada de la página (og:image).
+      imageUrl: absolute(
+        widthOf(imageOf(recipe.image)) < 500 && meta(html, 'og:image') ? meta(html, 'og:image') : imageOf(recipe.image) || meta(html, 'og:image'),
+      ),
       category: firstText(recipe.recipeCategory),
       description: decode(recipe.description),
       source: host,

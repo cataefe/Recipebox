@@ -72,7 +72,7 @@ export function MiniRecipeCard({ recipe: r, showAuthor = false, saved = false, o
       <Diamond className="top-5 right-6" size={60} radius={12} />
       <Plate src={r.imageUrl} alt="" size={130} className="-right-6 -bottom-8" />
       <span className="relative flex w-[150px] max-w-full flex-col gap-2">
-        <span className="line-clamp-2 text-[17px] leading-[1.15] font-extrabold">{r.title}</span>
+        <span className="line-clamp-2 min-h-[2.3em] text-[17px] leading-[1.15] font-extrabold">{r.title}</span>
         <span className="inline-flex h-7 items-center gap-1.5 self-start rounded-full bg-white px-2.5 text-[13px] font-semibold">
           <ClockBadge />
           {r.minutes} min

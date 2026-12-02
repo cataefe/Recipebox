@@ -8,7 +8,12 @@ import ClearButton from './ClearButton'
 
 /** Convierte lo importado en los campos del formulario de Nueva receta. */
 function toPrefill({ title, ingredients, steps, minutes, imageUrl, category, description, source, url }, note) {
-  const cat = CATEGORIES.find((c) => c.toLowerCase() === String(category ?? '').toLowerCase())
+  // "Postre", "postres", "Plato de fondo"... se asocian a las categorías de la app.
+  const key = (x) => String(x ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/s$/, '')
+  const raw = key(category)
+  const cat =
+    CATEGORIES.find((c) => key(c) === raw) ??
+    (/fondo|principal/.test(raw) ? 'Fondos' : /entrada|aperitivo/.test(raw) ? 'Entradas' : /postre|dulce/.test(raw) ? 'Postres' : /ensalada/.test(raw) ? 'Ensaladas' : null)
   return {
     prefill: {
       title: title ?? '',
