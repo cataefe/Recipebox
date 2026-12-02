@@ -23,10 +23,12 @@ import { getAuthor } from '../lib/profile'
 import { isSupabaseEnabled } from '../lib/supabase'
 import { UserBadge } from '../components/GroupSheets'
 import NotFound from './NotFound'
+import { useConfirm } from '../components/ConfirmProvider'
 
 export default function Detalle() {
   const { id } = useParams()
   const navigate = useNavigate()
+  const { confirm, notify } = useConfirm()
   const location = useLocation()
   const { recipe: r, loading } = useRecipe(id)
   const [checked, setChecked] = useState({})
@@ -105,13 +107,19 @@ export default function Detalle() {
   }
 
   const remove = async () => {
-    if (!window.confirm(`¿Eliminar “${r.title}”? Esta acción no se puede deshacer.`)) return
+    const ok = await confirm({
+      title: `¿Eliminar “${r.title}”?`,
+      message: 'Esta acción no se puede deshacer.',
+      confirmLabel: 'Eliminar receta',
+      danger: true,
+    })
+    if (!ok) return
     setDeleting(true)
     try {
       await recipesApi.remove(r.id)
       navigate('/', { replace: true })
     } catch (e) {
-      alert(e.message)
+      notify({ title: 'No se pudo eliminar la receta', message: e.message })
       setDeleting(false)
     }
   }

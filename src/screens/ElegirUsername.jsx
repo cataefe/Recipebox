@@ -38,7 +38,7 @@ export default function ElegirUsername() {
     <Screen>
       <form onSubmit={submit} className="flex flex-1 flex-col gap-5 overflow-y-auto px-5 pt-12 pb-8">
         <div className="flex flex-col gap-2">
-          <h1 className="m-0 text-[28px] leading-[1.1] font-extrabold tracking-[-0.02em]">Elige tu username</h1>
+          <h1 className="m-0 text-[28px] leading-[1.1] font-extrabold tracking-[-0.02em]">Elige tu nombre de usuario</h1>
           <p className="m-0 text-base font-medium text-muted-2">
             Es tu nombre en RecipeBox. Otras personas lo usan para sumarte a sus grupos y compartir recetas contigo.
           </p>
@@ -46,7 +46,7 @@ export default function ElegirUsername() {
 
         <div className="field">
           <label htmlFor="un-input" className="field-label">
-            Username
+            Nombre de usuario
           </label>
           <div className="relative">
             <span className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-base font-semibold text-muted">@</span>

@@ -5,10 +5,12 @@ import { useBackToRecipe, useRecipe } from '../lib/useRecipe'
 import { Plate, RoundButton, Screen, Spinner } from '../components/ui'
 import { IconCheck, IconClose, IconPencil, IconTimer } from '../components/Icons'
 import NotFound from './NotFound'
+import { useConfirm } from '../components/ConfirmProvider'
 
 export default function Listo() {
   const { id } = useParams()
   const back = useBackToRecipe(id)
+  const { confirm, notify } = useConfirm()
   const { recipe: r, loading, update } = useRecipe(id)
   const [note, setNote] = useState(null)
   const [saved, setSaved] = useState(false)
@@ -40,7 +42,7 @@ export default function Listo() {
       await update({ notes: value.trim() })
       setSaved(true)
     } catch (e) {
-      alert(e.message)
+      notify({ title: 'No se pudo guardar', message: e.message })
     } finally {
       setSaving(false)
     }

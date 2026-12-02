@@ -78,8 +78,8 @@ export function UsernameAdder({ onAdd, exclude = [], meId, autoFocus = false }) 
     setError('')
     try {
       const found = await groupsApi.findMember(u)
-      if (!found) setError(`No hay ninguna cuenta con el username @${u}.`)
-      else if (found.id === meId) setError('Ese es tu username: ya eres parte del grupo.')
+      if (!found) setError(`No hay ninguna cuenta con el nombre de usuario @${u}.`)
+      else if (found.id === meId) setError('Ese es tu nombre de usuario: ya eres parte del grupo.')
       else if (exclude.includes(found.id)) setError(`@${found.username} ya está en el grupo.`)
       else {
         await onAdd(found)
@@ -115,8 +115,8 @@ export function UsernameAdder({ onAdd, exclude = [], meId, autoFocus = false }) 
             autoCorrect="off"
             spellCheck={false}
             maxLength={21}
-            placeholder="username"
-            aria-label="Username de la persona"
+            placeholder="nombre de usuario"
+            aria-label="Nombre de usuario de la persona"
             aria-invalid={!!error}
             className="field-input w-full pr-12 pl-9"
           />
@@ -198,7 +198,7 @@ export function CreateGroupSheet({ onCreated, onClose }) {
           exclude={members.map((m) => m.id)}
           onAdd={(m) => setMembers((l) => [...l, m])}
         />
-        <span className="text-sm text-muted-2">Escribe el username de cada persona. Tú quedas como admin del grupo.</span>
+        <span className="text-sm text-muted-2">Escribe el nombre de usuario de cada persona. Tú quedas como admin del grupo.</span>
         {members.length > 0 && (
           <ul className="m-0 mt-1 flex list-none flex-col p-0">
             {members.map((m) => (

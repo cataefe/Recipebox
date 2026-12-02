@@ -9,6 +9,7 @@ import OptionsMenu from '../components/OptionsMenu'
 import NewRecipeSheet from '../components/NewRecipeSheet'
 import NotFound from './NotFound'
 import ClearButton from '../components/ClearButton'
+import { useConfirm } from '../components/ConfirmProvider'
 
 const linkCls =
   'flex h-12 cursor-pointer items-center gap-2 border-0 bg-transparent px-0 text-[15px] font-bold text-ink underline-offset-4 hover:underline'
@@ -17,6 +18,7 @@ const linkCls =
 export default function Grupo() {
   const { id } = useParams()
   const navigate = useNavigate()
+  const { confirm, notify } = useConfirm()
   const [group, setGroup] = useState(undefined)
   const [error, setError] = useState('')
   const [sheet, setSheet] = useState(null) // 'edit' | 'members' | 'add' | 'share'
@@ -79,28 +81,46 @@ export default function Grupo() {
 
   const remove = () =>
     run(async () => {
-      if (!window.confirm(`¿Eliminar el grupo “${group.name}”? Se borra para todos los integrantes y no se puede deshacer.`)) return
+      const ok = await confirm({
+        title: `¿Eliminar el grupo “${group.name}”?`,
+        message: 'Se borra para todos los integrantes y no se puede deshacer.',
+        confirmLabel: 'Eliminar grupo',
+        danger: true,
+      })
+      if (!ok) return
       await groupsApi.remove(group.id)
       navigate('/recetario?vista=grupos', { replace: true })
     })
 
   const leave = () =>
     run(async () => {
-      if (!window.confirm(`¿Salir del grupo “${group.name}”? Dejarás de ver sus recetas.`)) return
+      const ok = await confirm({
+        title: `¿Salir del grupo “${group.name}”?`,
+        message: 'Dejarás de ver sus recetas. Para volver, alguien del grupo tendrá que agregarte.',
+        confirmLabel: 'Salir del grupo',
+        danger: true,
+      })
+      if (!ok) return
       await groupsApi.leave(group.id)
       navigate('/recetario?vista=grupos', { replace: true })
     })
 
   const removeMember = (m) =>
     run(async () => {
-      if (!window.confirm(`¿Quitar a @${m.username} del grupo?`)) return
+      const ok = await confirm({ title: `¿Quitar a @${m.username} del grupo?`, confirmLabel: 'Quitar', danger: true })
+      if (!ok) return
       await groupsApi.removeMember(group.id, m.id)
       await load()
     })
 
   const unshare = (r) =>
     run(async () => {
-      if (!window.confirm(`¿Quitar “${r.title}” del grupo? La receta no se borra, solo deja de estar compartida.`)) return
+      const ok = await confirm({
+        title: `¿Quitar “${r.title}” del grupo?`,
+        message: 'La receta no se borra, solo deja de estar compartida.',
+        confirmLabel: 'Quitar del grupo',
+      })
+      if (!ok) return
       await groupsApi.unshareRecipe(group.id, r.id)
       await load()
     })

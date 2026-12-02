@@ -90,14 +90,14 @@ function AuthSheet({ mode, setMode, onClose }) {
     const u = cleanUsername(username)
     if (!signin) {
       const invalid = usernameError(u)
-      if (invalid) return setMsg({ type: 'error', text: `Username: ${invalid}` })
+      if (invalid) return setMsg({ type: 'error', text: `Nombre de usuario: ${invalid}` })
     }
     setBusy(true)
     if (!signin) {
       const free = await usernameAvailable(u).catch(() => true)
       if (!free) {
         setBusy(false)
-        return setMsg({ type: 'error', text: 'Ese username ya está en uso. Prueba con otro.' })
+        return setMsg({ type: 'error', text: 'Ese nombre de usuario ya está en uso. Prueba con otro.' })
       }
     }
     const { data, error } = signin
@@ -160,7 +160,7 @@ function AuthSheet({ mode, setMode, onClose }) {
           {!signin && (
             <div className="field">
               <label htmlFor="lg-user" className="field-label">
-                Username
+                Nombre de usuario
               </label>
               <div className="relative">
                 <span className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-base font-semibold text-muted">@</span>

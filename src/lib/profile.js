@@ -7,7 +7,7 @@ export const cleanUsername = (s) => s.trim().replace(/^@+/, '').toLowerCase()
 
 /** Devuelve el mensaje de error o '' si el username es válido. */
 export function usernameError(u) {
-  if (!u) return 'Escribe un username.'
+  if (!u) return 'Escribe un nombre de usuario.'
   if (u.length < 3) return 'Debe tener al menos 3 caracteres.'
   if (u.length > 20) return 'Debe tener máximo 20 caracteres.'
   if (!/^[a-z0-9_.]+$/.test(u)) return 'Usa solo letras sin tilde, números, punto o guion bajo.'
@@ -29,7 +29,7 @@ export async function getMyProfile(userId) {
 export async function createMyProfile(userId, username) {
   const { data, error } = await supabase.from('profiles').insert({ id: userId, username }).select('*').single()
   if (error) {
-    if (error.code === '23505') throw new Error('Ese username ya está en uso. Prueba con otro.')
+    if (error.code === '23505') throw new Error('Ese nombre de usuario ya está en uso. Prueba con otro.')
     throw error
   }
   return data

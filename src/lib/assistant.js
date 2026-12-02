@@ -68,6 +68,9 @@ export function parseRequest(raw, categories = CATEGORIES) {
   if (cats.length) out.categories = [...new Set(cats)].filter((c) => categories.includes(c))
   if (/me da igual|cualquier/.test(t)) out.categories = []
 
+  // Quitar frases que ya se entendieron (tiempo, categoría) para que no se lean como ingredientes.
+  t = t.replace(/sin apuro|con tiempo|al tiro|poco tiempo|me da igual|como de todo|cualquier (?:plato|cosa|tipo de plato|tipo|categoria)|cualquiera/g, ' , ')
+
   // Excluir: "sin X", "no me gusta X", "alérgico a X"
   const cut = (s) =>
     s
@@ -78,7 +81,13 @@ export function parseRequest(raw, categories = CATEGORIES) {
           .replace(/^(no me gustan?|no quiero|sin|evitar|odio|tengo|con)\s+/, '')
           .replace(/^(el|la|los|las|un|una|unos|unas)\s+/, ''),
       )
-      .filter((x) => x.length > 2 && !/^(nada|eso|esto)$/.test(x))
+      .map((x) => x.replace(/\s+(y|o|e|ni)$/, '').trim())
+      .filter(
+        (x) =>
+          x.length > 2 &&
+          !/^(nada|eso|esto|algo|apuro|tiempo)$/.test(x) &&
+          !/\b(plato|receta|minutos?|horas?|dieta|igual|rapid)/.test(x),
+      )
   for (const mt of t.matchAll(/(?:sin|no me gustan?|no quiero|alergic[oa] (?:a|al)|evitar|odio)\s+([a-zñ ,]+?)(?=\s+(?:con|que|para|y quiero|tengo|pero)\b|$)/g))
     out.exclude.push(...cut(mt[1]))
 

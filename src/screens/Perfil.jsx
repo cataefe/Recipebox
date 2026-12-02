@@ -5,10 +5,12 @@ import { deleteMyAccount, setMyAvatar } from '../lib/profile'
 import { RoundButton, Screen } from '../components/ui'
 import { Sheet, UserBadge } from '../components/GroupSheets'
 import { IconBack, IconLogout, IconPhoto, IconTrash } from '../components/Icons'
+import { useConfirm } from '../components/ConfirmProvider'
 
 /** Mi perfil: foto, username, correo, cerrar sesión y eliminar cuenta. */
 export default function Perfil() {
   const navigate = useNavigate()
+  const { confirm, notify } = useConfirm()
   const { session, profile, setProfile, signOut } = useAuth()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -40,8 +42,8 @@ export default function Perfil() {
     }
   }
 
-  const removePhoto = () => {
-    if (!window.confirm('¿Eliminar tu foto de perfil?')) return
+  const removePhoto = async () => {
+    if (!(await confirm({ title: '¿Eliminar tu foto de perfil?', confirmLabel: 'Eliminar foto', danger: true }))) return
     changePhoto(null, 'Foto eliminada')
   }
 
@@ -58,7 +60,7 @@ export default function Perfil() {
         {/* Foto */}
         <div className="mx-5 mt-5 flex flex-col items-center gap-4 rounded-[30px] bg-lavanda px-5 py-6">
           <UserBadge username={username || email} src={photo} size={112} ring />
-          <b className="text-[21px] leading-tight">{username ? `@${username}` : 'Sin username'}</b>
+          <b className="text-[21px] leading-tight">{username ? `@${username}` : 'Sin nombre de usuario'}</b>
           <div className="flex flex-wrap justify-center gap-2">
             <label
               className={`relative inline-flex h-12 cursor-pointer items-center gap-2 rounded-full bg-white px-5 text-[15px] font-bold ${busy ? 'pointer-events-none opacity-60' : ''}`}
